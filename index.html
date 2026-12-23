@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>柯洁辟谣台 · 输入言论，调出回击与论据</title>
+<meta name="description" content="基于四份整理材料构建的柯洁舆论辟谣工具：输入柯黑/水军言论，匹配对应议题，给出犀利回击、事实核查与参考论据。">
+<meta property="og:title" content="柯洁辟谣台 · 输入言论，调出回击与论据">
+<meta property="og:description" content="输入柯黑/水军言论，自动匹配议题，给出犀利回击、事实核查与参考论据。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#b5342a">
+<style>
+:root{
+  --paper:#f2ede2;
+  --paper-2:#faf7ef;
+  --paper-3:#efe8da;
+  --ink:#1c1a16;
+  --ink-2:#3f3a33;
+  --muted:#7d7568;
+  --faint:#a69d8e;
+  --line:rgba(28,26,22,.15);
+  --line-2:rgba(28,26,22,.08);
+  --red:#b5342a;
+  --red-deep:#8e241c;
+  --red-soft:#f5e4de;
+  --gold:#9a7b45;
+  --green:#2f6b55;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Segoe UI",sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --shadow:0 24px 60px -34px rgba(28,22,14,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(181,52,42,.09), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(154,123,69,.10), transparent 60%),
+    var(--paper);
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .11 0 0 0 0 .1 0 0 0 0 .08 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode:multiply;
+}
+::selection{background:rgba(181,52,42,.22)}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+a{color:inherit}
+.wrap{width:min(1180px, calc(100% - 48px));margin:0 auto;position:relative;z-index:1}
+
+/* ---------- header ---------- */
+.site-header{
+  position:sticky;top:0;z-index:40;
+  background:rgba(242,237,226,.82);
+  backdrop-filter:blur(14px) saturate(1.1);
+  -webkit-backdrop-filter:blur(14px) saturate(1.1);
+  border-bottom:1px solid var(--line);
+}
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:24px;height:66px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;flex-shrink:0}
+.seal{
+  width:38px;height:38px;border-radius:7px;background:var(--red);color:#fbf4ea;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-weight:700;font-size:21px;
+  box-shadow:inset 0 0 0 1.5px rgba(255,248,238,.55), 0 4px 10px -4px rgba(181,52,42,.6);
+  letter-spacing:0;
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.15}
+.brand-text strong{font-family:var(--serif);font-size:18px;letter-spacing:.06em}
+.brand-text small{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--muted);margin-top:3px}
+.tabs{display:flex;gap:4px;align-items:center}
+.tab{
+  padding:8px 16px;font-size:14px;color:var(--ink-2);border-radius:8px;position:relative;
+  letter-spacing:.03em;transition:all .2s ease;white-space:nowrap;
+}
+.tab:hover{background:rgba(28,26,22,.06);color:var(--ink)}
+.tab.active{color:var(--red-deep);font-weight:600;background:rgba(181,52,42,.09)}
+.tab.active::after{
+  content:"";position:absolute;left:16px;right:16px;bottom:2px;height:2px;background:var(--red);border-radius:2px;
+}
+
+/* ---------- views ---------- */
+.view{display:none;padding-bottom:80px}
+.view.active{display:block;animation:fadeUp .5s cubic-bezier(.22,.7,.3,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ---------- hero ---------- */
+.hero{padding:64px 0 34px;display:grid;grid-template-columns:1.35fr .65fr;gap:48px;align-items:end}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;
+  letter-spacing:.18em;color:var(--red-deep);text-transform:uppercase;margin-bottom:22px;
+}
+.eyebrow::before{content:"";width:26px;height:1px;background:var(--red)}
+.hero h1{
+  font-family:var(--serif);font-weight:700;font-size:clamp(36px,5.4vw,64px);
+  line-height:1.18;letter-spacing:-.01em;color:var(--ink);
+}
+.hero h1 em{
+  font-style:normal;color:var(--red);
+  background:linear-gradient(transparent 72%, rgba(181,52,42,.16) 72%);
+  padding:0 2px;
+}
+.hero-sub{margin-top:22px;font-size:16px;color:var(--ink-2);max-width:560px;line-height:1.9}
+.hero-sub b{font-weight:600;color:var(--ink)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:6px}
+.stat{background:rgba(250,247,239,.72);padding:18px 18px 15px}
+.stat b{display:block;font-family:var(--serif);font-size:32px;line-height:1;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.stat b i{font-style:normal;font-size:14px;color:var(--red);margin-left:2px;font-family:var(--sans)}
+.stat span{display:block;margin-top:7px;font-size:12px;color:var(--muted);letter-spacing:.06em}
+
+/* ---------- console ---------- */
+.console{
+  margin-top:14px;background:var(--paper-2);border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow);overflow:hidden;transition:border-color .25s, box-shadow .25s;
+}
+.console:focus-within{border-color:rgba(181,52,42,.55);box-shadow:0 24px 60px -34px rgba(140,36,28,.55)}
+.console-top{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px dashed var(--line);background:linear-gradient(180deg, rgba(255,255,255,.4), transparent)}
+.console-label{display:flex;align-items:center;gap:9px;font-size:12.5px;letter-spacing:.1em;color:var(--muted);font-weight:600}
+.console-label i{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px rgba(181,52,42,.16);animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(181,52,42,.16)}50%{box-shadow:0 0 0 6px rgba(181,52,42,.05)}}
+.console-hint{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.04em}
+#queryInput{
+  display:block;width:100%;min-height:118px;resize:vertical;border:none;outline:none;background:transparent;
+  padding:20px 24px 8px;font-family:var(--sans);font-size:17.5px;line-height:1.8;color:var(--ink);
+}
+#queryInput::placeholder{color:#a79f92}
+.console-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 24px 18px;flex-wrap:wrap}
+.char-count{font-family:var(--mono);font-size:11.5px;color:var(--faint);min-width:52px}
+.btn-main{
+  display:inline-flex;align-items:center;gap:10px;background:var(--red);color:#fdf7ee;
+  padding:12px 24px;border-radius:10px;font-size:14.5px;font-weight:600;letter-spacing:.05em;
+  box-shadow:0 10px 22px -12px rgba(181,52,42,.9);transition:all .2s ease;
+}
+.btn-main:hover{background:var(--red-deep);transform:translateY(-1px)}
+.btn-main:active{transform:translateY(0)}
+.btn-main svg{transition:transform .2s}
+.btn-main:hover svg{transform:translateX(3px)}
+.btn-main:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.samples{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 4px}
+.samples .lab{font-size:12px;color:var(--muted);margin-right:2px;letter-spacing:.04em}
+.chip{
+  font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);
+  background:rgba(255,255,255,.45);transition:all .18s ease;line-height:1.5;
+}
+.chip:hover{border-color:var(--red);color:var(--red-deep);background:#fff;transform:translateY(-1px)}
+.history-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding:0 4px}
+
+/* ---------- empty / guide ---------- */
+.guide{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+.step{background:rgba(250,247,239,.6);border:1px solid var(--line-2);border-radius:14px;padding:20px 22px}
+.step .no{font-family:var(--serif);font-size:14px;color:var(--red);font-weight:700;letter-spacing:.08em}
+.step h3{font-family:var(--serif);font-size:18px;margin:8px 0 6px;font-weight:700}
+.step p{font-size:13px;color:var(--muted);line-height:1.75}
+
+/* ---------- result sheet ---------- */
+#result{margin-top:30px}
+.sheet{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:20px;overflow:hidden;
+  box-shadow:var(--shadow);animation:sheetIn .5s cubic-bezier(.22,.7,.3,1) both;
+}
+@keyframes sheetIn{from{opacity:0;transform:translateY(18px) scale(.992)}to{opacity:1;transform:none}}
+.sheet-head{padding:28px 34px 24px;border-bottom:1px dashed var(--line);background:linear-gradient(135deg, rgba(181,52,42,.045), transparent 55%)}
+.sheet-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.badge{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:6px;letter-spacing:.04em;line-height:1.5}
+.badge-id{background:var(--ink);color:var(--paper)}
+.badge-dim{background:rgba(154,123,69,.14);color:#75592a;border:1px solid rgba(154,123,69,.25)}
+.badge-soft{background:rgba(28,26,22,.06);color:var(--ink-2);border:1px solid var(--line-2)}
+.conf{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
+.conf-meter{width:92px;height:4px;background:rgba(28,26,22,.1);border-radius:4px;overflow:hidden}
+.conf-meter i{display:block;height:100%;background:var(--red);border-radius:4px}
+.conf b{font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500}
+.sheet-head h2{font-family:var(--serif);font-size:clamp(23px,2.7vw,32px);line-height:1.4;font-weight:700;letter-spacing:-.01em}
+.sheet-ref{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:10px;letter-spacing:.03em}
+.notice{
+  margin-top:18px;padding:12px 16px;border-radius:10px;background:rgba(154,123,69,.1);
+  border:1px solid rgba(154,123,69,.25);font-size:13px;color:#6d5528;display:flex;gap:9px;align-items:flex-start;
+}
+.notice svg{flex-shrink:0;margin-top:3px}
+.sheet-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px}
+.sheet-main{padding:30px 34px 34px;min-width:0}
+.sheet-side{border-left:1px solid var(--line);padding:30px 26px;background:rgba(255,255,255,.28);min-width:0}
+.blk{margin-bottom:30px}
+.blk:last-child{margin-bottom:0}
+.blk h3{
+  display:flex;align-items:baseline;gap:10px;font-size:12.5px;font-weight:700;letter-spacing:.14em;
+  color:var(--muted);margin-bottom:14px;text-transform:uppercase;
+}
+.blk h3 .k{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.blk h3 .k::before{content:"";width:14px;height:2px;background:var(--red);display:inline-block}
+.blk h3 em{font-style:normal;font-family:var(--mono);font-size:10.5px;font-weight:400;color:var(--faint);letter-spacing:.04em;margin-left:auto}
+.blk-attack{background:rgba(28,26,22,.045);border-left:3px solid #b3a998;border-radius:0 10px 10px 0;padding:18px 20px}
+.blk-attack .attack-core{font-size:15px;font-weight:600;color:var(--ink);line-height:1.75}
+.blk-attack ul{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.blk-attack li{position:relative;padding-left:14px;font-size:13.5px;color:var(--ink-2);line-height:1.75}
+.blk-attack li::before{content:"";position:absolute;left:2px;top:10px;width:4px;height:4px;border-radius:50%;background:#a69d8e}
+.blk-verdict{position:relative;padding:24px 26px;background:linear-gradient(180deg,#fbece7,#f7e3dd);border:1px solid rgba(181,52,42,.24);border-radius:14px;margin:26px 0 30px}
+.blk-verdict .vtag{position:absolute;top:-10px;left:22px;background:var(--red);color:#fdf5ec;font-size:11px;letter-spacing:.18em;padding:3px 10px;border-radius:4px;font-weight:600}
+.blk-verdict .verdict{font-family:var(--serif);font-size:clamp(19px,2vw,23px);font-weight:700;color:var(--red-deep);line-height:1.65;letter-spacing:.01em}
+.blk-verdict .verdict::before{content:"“";font-family:Georgia,serif;font-size:44px;color:rgba(181,52,42,.3);line-height:0;vertical-align:-14px;margin-right:2px}
+.rebuttals{list-style:none;counter-reset:rb;display:flex;flex-direction:column;gap:20px}
+.rebuttals li{counter-increment:rb;position:relative;padding-left:42px}
+.rebuttals li::before{
+  content:counter(rb,decimal-leading-zero);position:absolute;left:0;top:1px;
+  font-family:var(--serif);font-size:13px;font-weight:700;color:var(--red);
+  width:28px;height:28px;border:1px solid rgba(181,52,42,.35);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.5);
+}
+.rb-text{font-size:15px;line-height:1.9;color:var(--ink);word-break:break-word}
+.rb-text strong{font-weight:700;color:var(--ink);font-size:15px}
+.rb-src{margin-top:8px;font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--muted);letter-spacing:.01em;word-break:break-all}
+.rb-src::before{content:"信源 / ";color:var(--red);opacity:.8}
+.src-chips{display:flex;flex-wrap:wrap;gap:8px}
+.src-chip{font-family:var(--mono);font-size:11px;padding:5px 11px;border-radius:6px;background:rgba(28,26,22,.055);color:var(--ink-2);border:1px solid var(--line-2);line-height:1.6;word-break:break-all}
+.src-chip.at{color:#6d5528;background:rgba(154,123,69,.1);border-color:rgba(154,123,69,.2)}
+.blk .footnote{font-size:11.5px;color:var(--faint);margin-top:12px;line-height:1.7}
+.quotes{list-style:none;display:flex;flex-direction:column;gap:12px}
+.quotes li{position:relative;padding:2px 0 2px 16px;border-left:2px solid rgba(181,52,42,.3);font-size:13.5px;line-height:1.85;color:var(--ink-2);cursor:pointer}
+.quotes li .qtext{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.quotes li.open .qtext,.quotes li.short .qtext{display:block;-webkit-line-clamp:unset}
+.quotes li::after{content:"展开全文";font-family:var(--mono);font-size:10px;color:var(--faint);display:block;margin-top:4px}
+.quotes li.open::after{content:"收起"}
+.quotes li.short::after{display:none}
+
+/* side */
+.oneliner{background:var(--ink);color:#f3ecdd;border-radius:14px;padding:22px 20px 18px;position:relative;box-shadow:0 18px 36px -22px rgba(28,26,22,.8)}
+.oneliner-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.oneliner-head span{font-size:11px;letter-spacing:.18em;color:#c9a45e;font-weight:600;font-family:var(--mono)}
+.copy-mini{font-size:11px;color:#d8d0c0;border:1px solid rgba(243,236,221,.25);padding:4px 10px;border-radius:6px;transition:all .18s;display:inline-flex;align-items:center;gap:5px}
+.copy-mini:hover{background:rgba(243,236,221,.12);color:#fff}
+.oneliner p{font-size:14.5px;line-height:1.9;color:#f6f0e3;letter-spacing:.01em}
+.oneliner-src{margin-top:14px;padding-top:12px;border-top:1px solid rgba(243,236,221,.14);font-family:var(--mono);font-size:10.5px;color:rgba(243,236,221,.5);word-break:break-all}
+.btn-block{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 14px;border-radius:10px;font-size:13.5px;font-weight:600;letter-spacing:.04em;margin-top:14px;transition:all .2s}
+.btn-outline{border:1px solid var(--line);color:var(--ink);background:rgba(255,255,255,.5)}
+.btn-outline:hover{border-color:var(--red);color:var(--red-deep);background:#fff}
+.confirm-btn{border:1px solid var(--ink);background:var(--ink);color:#f7f1e4}
+.confirm-btn:hover{background:#332f28;transform:translateY(-1px)}
+.side-block{margin-top:24px}
+.side-title{font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.side-title::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.alt-list{display:flex;flex-direction:column;gap:6px}
+.alt-item{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:10px 12px;border-radius:9px;border:1px solid transparent;transition:all .18s;font-size:13px;line-height:1.6;color:var(--ink-2)}
+.alt-item b{font-family:var(--mono);font-size:10.5px;color:var(--red);flex-shrink:0;margin-top:2px;font-weight:600}
+.alt-item:hover{background:rgba(255,255,255,.7);border-color:var(--line);color:var(--ink)}
+.query-echo{margin-top:18px;font-size:11.5px;color:var(--faint);line-height:1.7;word-break:break-word}
+.query-echo b{color:var(--muted);font-weight:600;letter-spacing:.08em;margin-right:4px}
+.side-note{font-size:11.5px;color:var(--faint);line-height:1.8;margin-top:16px}
+
+/* ---------- section heads ---------- */
+.page-head{padding:56px 0 30px;border-bottom:1px solid var(--line);margin-bottom:34px}
+.page-head .eyebrow{margin-bottom:14px}
+.page-head h2{font-family:var(--serif);font-size:clamp(28px,3.6vw,42px);font-weight:700;line-height:1.3;letter-spacing:-.01em}
+.page-head p{margin-top:14px;font-size:14.5px;color:var(--muted);max-width:700px;line-height:1.9}
+
+/* ---------- knowledge base ---------- */
+.kb-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px;align-items:start}
+.kb-nav{position:sticky;top:88px;display:flex;flex-direction:column;gap:2px}
+.kb-nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;text-align:left;font-size:13.5px;color:var(--ink-2);line-height:1.5;transition:all .18s;border:1px solid transparent}
+.kb-nav-item .idx{font-family:var(--mono);font-size:10.5px;color:var(--faint);width:14px;flex-shrink:0}
+.kb-nav-item .cnt{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--faint);background:rgba(28,26,22,.06);padding:1px 6px;border-radius:5px}
+.kb-nav-item:hover{background:rgba(255,255,255,.55)}
+.kb-nav-item.active{background:var(--ink);color:#f4eee0}
+.kb-nav-item.active .idx,.kb-nav-item.active .cnt{color:rgba(244,238,224,.65)}
+.kb-nav-item.active .cnt{background:rgba(244,238,224,.14)}
+.kb-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kb-card{
+  text-align:left;background:rgba(250,247,239,.78);border:1px solid var(--line-2);border-radius:14px;
+  padding:22px 22px 18px;display:flex;flex-direction:column;gap:10px;transition:all .22s ease;position:relative;overflow:hidden;
+}
+.kb-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red);transform:scaleY(0);transform-origin:top;transition:transform .25s ease}
+.kb-card:hover{border-color:rgba(181,52,42,.4);background:#fcfaf4;transform:translateY(-2px);box-shadow:0 16px 34px -26px rgba(28,22,14,.6)}
+.kb-card:hover::before{transform:scaleY(1)}
+.kb-card-top{display:flex;align-items:center;gap:8px}
+.kb-card-top .no{font-family:var(--mono);font-size:11px;color:var(--red);font-weight:600;letter-spacing:.04em}
+.kb-card-top .dim{font-size:10.5px;color:var(--faint);letter-spacing:.08em;margin-left:auto}
+.kb-card h3{font-family:var(--serif);font-size:18.5px;line-height:1.45;font-weight:700;letter-spacing:-.005em}
+.kb-card .kb-attack{font-size:12.5px;color:var(--muted);line-height:1.75;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kb-card .kb-verdict{font-size:12.5px;color:var(--red-deep);line-height:1.7;padding-top:10px;border-top:1px dashed var(--line);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kb-card .kb-go{font-size:11.5px;color:var(--ink-2);font-weight:600;letter-spacing:.06em;margin-top:auto;display:inline-flex;align-items:center;gap:6px}
+.kb-card:hover .kb-go{color:var(--red-deep)}
+
+/* ---------- boom ---------- */
+.boom-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.boom-card{background:rgba(250,247,239,.78);border:1px solid var(--line-2);border-radius:16px;padding:24px 24px 20px;position:relative;overflow:hidden;transition:all .22s}
+.boom-card:hover{border-color:var(--line);box-shadow:0 18px 40px -30px rgba(28,22,14,.55);background:#fcfaf4}
+.boom-no{position:absolute;right:16px;top:6px;font-family:var(--serif);font-size:64px;font-weight:700;line-height:1;color:rgba(181,52,42,.09);letter-spacing:-.04em;pointer-events:none}
+.boom-kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;font-weight:600;color:var(--red);margin-bottom:10px}
+.boom-attack{font-family:var(--serif);font-size:19px;line-height:1.6;font-weight:700;color:var(--ink);padding-right:48px;margin-bottom:14px}
+.boom-arrow{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--faint);margin:0 0 10px 2px}
+.boom-arrow::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.boom-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;font-weight:600;margin-bottom:5px;display:inline-flex;align-items:center;gap:6px}
+.boom-truth{background:linear-gradient(135deg, rgba(181,52,42,.07), rgba(181,52,42,.02));border:1px solid rgba(181,52,42,.18);border-radius:9px;padding:13px 15px;font-size:13.5px;color:var(--ink);line-height:1.85}
+.boom-truth .boom-label{color:var(--red-deep);display:flex;margin-bottom:6px}
+.boom-src{margin-top:12px;font-family:var(--mono);font-size:10.5px;color:var(--faint);word-break:break-all;line-height:1.7}
+.boom-src::before{content:"核查信源 / ";color:var(--gold);opacity:.8}
+
+/* ---------- quick ---------- */
+.quick-list{display:flex;flex-direction:column;gap:12px}
+.quick-item{background:rgba(250,247,239,.78);border:1px solid var(--line-2);border-radius:14px;padding:20px 24px;display:grid;grid-template-columns:210px minmax(0,1fr) auto;gap:22px;align-items:start;transition:all .2s}
+.quick-item:hover{background:#fcfaf4;border-color:var(--line);box-shadow:0 14px 30px -26px rgba(28,22,14,.5)}
+.quick-q{display:flex;flex-direction:column;gap:6px}
+.quick-q .lab{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--red);font-weight:600}
+.quick-q b{font-family:var(--serif);font-size:16.5px;line-height:1.55;font-weight:700}
+.quick-a{font-size:14px;line-height:1.9;color:var(--ink-2)}
+.quick-a .qa-src{display:block;margin-top:8px;font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.quick-copy{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);color:var(--ink-2);background:transparent;transition:all .18s;white-space:nowrap}
+.quick-copy:hover{border-color:var(--red);color:var(--red-deep);background:#fff}
+.sub-head{margin:56px 0 22px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.sub-head h3{font-family:var(--serif);font-size:24px;font-weight:700}
+.sub-head span{font-size:12.5px;color:var(--muted)}
+.appx{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(250,247,239,.6)}
+.appx-row{display:grid;grid-template-columns:46px minmax(0,1.05fr) minmax(0,1.35fr) 76px;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line-2);align-items:start;font-size:13px;line-height:1.75}
+.appx-row:last-child{border-bottom:none}
+.appx-row.appx-head{background:rgba(28,26,22,.05);font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--muted);font-weight:600}
+.appx-row .an{font-family:var(--mono);font-size:11px;color:var(--red);padding-top:2px}
+.appx-row .aa{color:var(--muted)}
+.appx-row .at{color:var(--ink)}
+.appx-row .ad button{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);border:1px solid var(--line);padding:3px 8px;border-radius:6px;transition:all .18s}
+.appx-row .ad button:hover{border-color:var(--red);color:var(--red-deep);background:#fff}
+.appx-row:not(.appx-head):hover{background:rgba(255,255,255,.5)}
+
+
+.miss{padding:40px 36px 38px}
+.miss-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--red);font-weight:600;margin-bottom:12px}
+.miss h2{font-family:var(--serif);font-size:clamp(22px,2.6vw,30px);font-weight:700;line-height:1.4}
+.miss p{margin-top:12px;font-size:14px;color:var(--muted);line-height:1.9;max-width:640px}
+.miss .side-title{margin-top:24px}
+.miss .alt-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.miss .alt-item{border:1px solid var(--line-2);background:rgba(255,255,255,.4);padding:14px 14px}
+.miss .alt-item:hover{border-color:rgba(181,52,42,.4);background:#fff}
+.miss-more{margin-top:22px}
+@media (max-width:720px){ .miss{padding:26px 20px} .miss .alt-list{grid-template-columns:1fr} }
+
+
+.blk-more{padding-top:2px}
+.more-list{display:flex;flex-direction:column;gap:12px}
+.more-item{border:1px solid var(--line-2);background:rgba(250,247,239,.72);border-radius:12px;padding:14px 16px 13px}
+.more-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.more-tag{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--red-deep);border:1px solid rgba(181,52,42,.3);border-radius:4px;padding:2px 6px;font-weight:600}
+.more-from{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.04em}
+.more-copy{margin-left:auto;font-size:11px;padding:4px 9px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;transition:all .18s;white-space:nowrap}
+.more-copy:hover{border-color:var(--red);color:var(--red-deep);background:#fff}
+.more-item p{font-size:13.5px;line-height:1.9;color:var(--ink-2)}
+.more-src{margin-top:7px;font-family:var(--mono);font-size:10px;color:var(--faint);word-break:break-all}
+.oneliner-kicker{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:#c9a45e;margin-bottom:9px;font-weight:600}
+.oneliner-kicker em{font-style:normal;color:rgba(243,236,221,.55);font-weight:500;letter-spacing:.04em}
+.oneliner-src b{color:rgba(243,236,221,.72);font-weight:600}
+@media (max-width:720px){ .more-item{padding:12px 13px} }
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;z-index:80;display:none;align-items:flex-start;justify-content:center;padding:36px 20px;overflow-y:auto}
+.modal.open{display:flex}
+.modal-backdrop{position:fixed;inset:0;background:rgba(20,17,12,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fadeIn .25s both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-dialog{position:relative;width:min(1020px,100%);margin:auto;animation:modalIn .35s cubic-bezier(.22,.7,.3,1) both;z-index:1}
+@keyframes modalIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+.modal-close{position:absolute;top:14px;right:14px;z-index:3;width:36px;height:36px;border-radius:50%;background:rgba(28,26,22,.08);display:flex;align-items:center;justify-content:center;transition:all .18s}
+.modal-close:hover{background:var(--ink);color:#fff;transform:rotate(90deg)}
+.modal .sheet-head{padding-right:64px}
+.modal .sheet-side .oneliner{position:static}
+
+/* ---------- footer ---------- */
+.site-footer{border-top:1px solid var(--line);padding:34px 0 44px;position:relative;z-index:1}
+.footer-inner{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap;align-items:flex-start}
+.footer-brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.05em}
+.footer-brand .seal{width:28px;height:28px;font-size:15px;border-radius:5px}
+.footer-note{max-width:720px;font-size:11.5px;color:var(--muted);line-height:1.9}
+.footer-note b{color:var(--ink-2);font-weight:600}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);background:var(--ink);color:#f7f1e4;padding:10px 20px;border-radius:999px;font-size:13px;letter-spacing:.03em;opacity:0;pointer-events:none;transition:all .28s cubic-bezier(.22,.7,.3,1);z-index:120;box-shadow:0 16px 34px -14px rgba(0,0,0,.5);display:flex;align-items:center;gap:8px}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast::before{content:"";width:6px;height:6px;border-radius:50%;background:#c9a45e}
+
+/* responsive */
+@media (max-width: 1040px){
+  .sheet-grid{grid-template-columns:1fr}
+  .sheet-side{border-left:none;border-top:1px solid var(--line);padding:26px 34px 30px;display:grid;grid-template-columns:1.2fr .8fr;gap:20px;align-items:start}
+  .sheet-side .side-meta-wrap{display:flex;flex-direction:column}
+  .sheet-side .btn-block{margin-top:10px}
+}
+@media (max-width: 900px){
+  .hero{grid-template-columns:1fr;gap:30px;padding-top:44px}
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .stat{padding:14px 12px}
+  .stat b{font-size:24px}
+  .kb-layout{grid-template-columns:1fr;gap:22px}
+  .kb-nav{position:static;flex-direction:row;overflow-x:auto;padding-bottom:6px;gap:6px}
+  .kb-nav-item{flex-shrink:0;white-space:nowrap}
+  .kb-nav-item .cnt{display:none}
+  .quick-item{grid-template-columns:1fr;gap:10px}
+  .quick-copy{justify-self:start}
+  .appx-row{grid-template-columns:34px minmax(0,1fr);gap:8px 12px}
+  .appx-row .ad{grid-column:2}
+  .appx-row.appx-head{display:none}
+}
+@media (max-width: 720px){
+  .wrap{width:calc(100% - 32px)}
+  .header-inner{height:58px;gap:10px}
+  .brand-text small{display:none}
+  .brand-text strong{font-size:16px}
+  .seal{width:32px;height:32px;font-size:18px}
+  .tabs{overflow-x:auto;scrollbar-width:none;min-width:0;flex:1;justify-content:flex-start}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:7px 10px;font-size:12.5px}
+  .hero h1{font-size:34px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .guide,.kb-cards,.boom-grid{grid-template-columns:1fr}
+  .console-top{padding:12px 16px}
+  .console-hint{display:none}
+  #queryInput{padding:16px 16px 6px;font-size:16px;min-height:100px}
+  .console-bar{padding:6px 16px 14px}
+  .btn-main{width:100%;justify-content:center}
+  .sheet-head{padding:22px 20px 18px}
+  .sheet-main{padding:22px 20px 26px}
+  .sheet-side{padding:22px 20px 24px;grid-template-columns:1fr}
+  .conf{margin-left:0;width:100%}
+  .conf-meter{flex:1}
+  .blk-verdict{padding:22px 18px}
+  .rebuttals li{padding-left:36px}
+  .quick-item{padding:16px}
+  .appx-row{padding:12px 14px}
+  .modal{padding:16px 10px}
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" data-view="search">
+      <span class="seal">洁</span>
+      <span class="brand-text"><strong>柯洁辟谣台</strong><small>KE JIE · FACT CHECK DESK</small></span>
+    </a>
+    <nav class="tabs" aria-label="主导航">
+      <button class="tab active" data-view="search">检索回击</button>
+      <button class="tab" data-view="kb">议题知识库</button>
+      <button class="tab" data-view="boom">回旋镖拆解</button>
+      <button class="tab" data-view="quick">速查话术</button>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ============ SEARCH VIEW ============ -->
+  <section class="view active" id="view-search">
+    <div class="wrap">
+      <div class="hero">
+        <div>
+          <div class="eyebrow">舆论辟谣工具 · 摆事实 · 查时间线 · 撕双标</div>
+          <h1>把谣言拆开，<br>把事实<em>摆上桌</em>。</h1>
+          <p class="hero-sub">粘贴一条柯黑或水军的言论，自动匹配到对应的争议议题，直接给出<b>一句话定性</b>、<b>逐条事实回击</b>与<b>可查证的参考论据</b>。所有内容整理自四份材料，每条论据都标注原始信源。</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>25<i>个</i></b><span>争议议题</span></div>
+          <div class="stat"><b>7<i>大</i></b><span>攻击维度</span></div>
+          <div class="stat"><b>10<i>条</i></b><span>回旋镖拆解</span></div>
+          <div class="stat"><b>216<i>条</i></b><span>原话样本</span></div>
+        </div>
+      </div>
+
+      <div class="console">
+        <div class="console-top">
+          <div class="console-label"><i></i>粘贴或输入一条言论</div>
+          <div class="console-hint">Ctrl / ⌘ + Enter 快速检索</div>
+        </div>
+        <textarea id="queryInput" placeholder="例如：柯洁2016年就独占绝艺吃AI红利，别人连账号都没有，现在还好意思说AI毁了围棋？"></textarea>
+        <div class="console-bar">
+          <span class="char-count" id="charCount">0 字</span>
+          <button class="btn-main" id="searchBtn">
+            匹配回击
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="samples" id="sampleChips" style="margin-top:16px"></div>
+      <div class="history-row" id="historyRow"></div>
+
+      <div id="result" aria-live="polite"></div>
+
+      <div class="guide" id="guide">
+        <div class="step">
+          <div class="no">STEP 01</div>
+          <h3>粘贴对方原话</h3>
+          <p>支持整段复制，也支持只输入几个关键词。黑称、缩写会自动归一（牢柯、妮可、小申、轩工、卡子……）。</p>
+        </div>
+        <div class="step">
+          <div class="no">STEP 02</div>
+          <h3>自动匹配议题</h3>
+          <p>在 25 个争议议题里做关键词 + 语义双重匹配，给出匹配度，并列出可能相关的其他议题。</p>
+        </div>
+        <div class="step">
+          <div class="no">STEP 03</div>
+          <h3>拿走回击与论据</h3>
+          <p>一句话硬刚可直接复制去评论区；完整回击包含逐条事实与信源索引，方便对方要证据时逐条对线。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ KB VIEW ============ -->
+  <section class="view" id="view-kb">
+    <div class="wrap">
+      <div class="page-head">
+        <div class="eyebrow">KNOWLEDGE BASE · 25 个议题</div>
+        <h2>议题知识库</h2>
+        <p>按七大攻击维度归类的 25 个争议议题。点击任意卡片查看：对方攻击点、一句话定性、逐条回击、信源索引与原话样本。</p>
+      </div>
+      <div class="kb-layout">
+        <aside class="kb-nav" id="kbNav"></aside>
+        <div class="kb-cards" id="kbCards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BOOM VIEW ============ -->
+  <section class="view" id="view-boom">
+    <div class="wrap">
+      <div class="page-head">
+        <div class="eyebrow">BOOMERANG · 十大回旋镖拆解</div>
+        <h2>所谓“十大回旋镖”</h2>
+        <p>“以子之矛攻子之盾”是攻击方最具传播力的叙事。但逐条还原前置条件会发现：绝大多数“回旋镖”，都建立在造谣前置、剪辑断层与双重标准之上。</p>
+      </div>
+      <div class="boom-grid" id="boomGrid"></div>
+    </div>
+  </section>
+
+  <!-- ============ QUICK VIEW ============ -->
+  <section class="view" id="view-quick">
+    <div class="wrap">
+      <div class="page-head">
+        <div class="eyebrow">QUICK ANSWERS · 速查话术</div>
+        <h2>高频谣言 · 一句话硬刚</h2>
+        <p>针对评论区反复“诈尸”的 12 条高频谣言，提炼可直接复制的短平快反击话术；下方附思维导图 20 项原始指控与逐条回击的速查对照。</p>
+      </div>
+      <div class="quick-list" id="quickList"></div>
+      <div class="sub-head">
+        <h3>20 项原始指控速查</h3>
+        <span>左：攻击方原始指控 ｜ 右：事实核查与回击 —— 点击“看议题”查看完整论据</span>
+      </div>
+      <div class="appx" id="appx"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="footer-brand"><span class="seal">洁</span>柯洁辟谣台</div>
+      <p class="footer-note" style="margin-top:12px">
+        <b>内容来源：</b>《柯洁争议攻击点与犀利回击双栏对照版》《柯洁被攻击角度逐条犀利回击手册》《柯洁被攻击角度与论据系统整理报告》《柯黑、水军攻击原话汇总》四份材料。<br>
+        <b>使用说明：</b>本站为单页离线工具，所有回击与论据均照录、归纳自上述材料并标注原始信源，不构成对任何争议的最终事实认定；正式引用前请以官方声明、原始报道与公开实录为准。
+      </p>
+    </div>
+  </div>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="议题详情">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-dialog">
+    <button class="modal-close" data-close aria-label="关闭">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板</div>
+
+<script>
+window.KJ_DATA = {"dims": {"1": {"name": "竞技实力、历史地位与AI时代叙事", "tag": ""}, "2": {"name": "围棋圈人际冲突、造谣同行与网暴争议", "tag": ""}, "3": {"name": "商业伦理、赞助商关系与对待公众/粉丝双标", "tag": ""}, "4": {"name": "棋品、口德、私德与社会敏感言论争议", "tag": ""}, "5": {"name": "国家立场、民族情绪与涉外言论双标争议", "tag": ""}, "6": {"name": "行业贡献质疑、饭圈化生态与舆论操控", "tag": ""}, "7": {"name": "人格标签、“十大回旋镖”拼贴与非理性人身攻击", "tag": ""}}, "topics": [{"id": "1.1", "dim": 1, "title": "质疑“末代棋圣/围棋GOAT”与国内统治力", "ref": "图#19｜文#5,13,19,21,51,56,122", "attackCore": "宣称“末代棋圣”和“神之一手”只属李世石，柯洁AI降临前仅3冠积累不够；国内冠军不及古力，现役第一人是丁浩。", "attackPoints": ["称李世石才是AI出现前最后一位长期第一（超5年、10+冠）及纯人类围棋终结者，柯洁AI前仅3冠撑不起“王者”。", "指出柯洁国内冠军数不如古力，现役真棋迷普遍认丁浩为第一人，批判粉丝过度吹捧其为“千古棋圣/围棋GOAT”。"], "verdict": "拿着放大镜篡改历史时间线，还好意思碰瓷“客观”？", "rebuttals": [{"text": "AI前独步天下的量化铁证：李世石2012年后再无世冠，2013–2016年韩国等级分第一早被朴廷桓取代，凭什么把2015–2016年天下第一硬算给他？AI尚未介入的2016年，AI量化世界前50棋手8项核心指标中，柯洁一人独揽“实战压迫第一、逆境韧性第一、优势控盘第一”三大胜负核心榜首！2015–2016年全年胜率高达80.8%、执白93%、连续40个月稳居人类世界第一，以无可争议的世界第一迎战AlphaGoMaster并创下“柯洁-Master定式”。", "src": "@-_碎影_-2026-12-21量化提炼；@纵横自由_2026-11-26；@夜有星光若流苏_；@國際象形文字"}, {"text": "国内统治力与史上第二年少九段：中国围棋等级分第一累计时长，柯洁68个月超越古力（65个月）；等级分峰值2782（2020）超越古力2004峰值（2774），同年外战等级分棋15胜1负、世赛对韩11胜0负。官方升段考据确认柯洁至今稳居中国史上第二年少九段（仅次范廷钰），并斩获4次围甲最佳主将、2次围甲MVP、3次围甲最具人气、3次体育运动荣誉奖章及十佳劳伦斯最佳非奥运动员。", "src": "@_我女柯酱OwO_重生版_；@纵横自由_2026-12-21；@-_碎影_-2026-7-26"}, {"text": "世界大赛里程碑历史唯一（正本清源）：世界个人赛（13大赛）本赛百局胜率79%、百胜胜率78.13%（远超古力、李世石、刘昌赫），更是300局及200胜历史唯一；所创世界大赛本赛14连胜至今仍是权威数据博主用来衡量申真谞的最高标尺。另正本清源：柯洁是“中国最年轻八冠”（史上最年轻八冠为李昌镐），8冠中5个决赛对手是当时世冠，本赛从未抽过女棋手、业余或欧美棋手，签表硬到发指。", "src": "@國際象形文字；@纵横自由_2026-11-13/11-26；反黑手册"}], "keywords": ["末代棋圣", "棋圣", "GOAT", "goat", "千古棋圣", "神之一手", "李世石", "最后一位", "王者", "AI诞生前", "AI出现前", "AI时代前", "古力", "大力", "丁浩", "国内冠军", "三冠", "十个世界冠军", "世界第一", "等级分", "统治力", "营销", "王楚钦", "过度营销", "吹捧", "含金量", "历史地位", "现代第一", "第一人", "三冠王"], "quotes": ["ai问世前的最后一位王者不是李世石吗？因为有柯爱，三冠王者", "末代棋圣从来都是李世石，真狂士也是李世石，神之一手更是李世石小李的才德比这位“末圣”强太多", "不好意思AI诞生前最后一位王者是李世石", "古李十番棋是纯人工围棋时代的完美谢幕，李世石是当之无愧的末代棋圣"], "anchors": ["末代棋圣", "李世石", "王者", "GOAT", "goat", "古力", "大力", "丁浩", "三冠", "神之一手"], "oneLiner": {"kind": "appendix", "tag": "速查表 19", "label": "营销媲美王楚钦，鼓吹GOAT/千古棋圣/末代棋圣/神之一手", "text": "实力抹黑！柯洁几乎无常规棋类大额商务，名气全靠中国最年轻8冠、68个月第一、连续40个月世界第一、2016AI量化三项核心第一、世赛300局及200胜历史唯一硬打出来。", "src": "@-_碎影_-2026-12-21量化提炼；@纵横自由_2026-11-26", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": []}, {"id": "1.2", "dim": 1, "title": "对比申真谞“花式十擒”及强敌败绩拉踩", "ref": "图#10｜文#1,11,14,20,50,52,57,127", "attackCore": "拿野榜3900分、农心杯21连胜与对柯洁“散装十番棋十连败”论证二人“不在一个等级”，并罗列朴廷桓、许皓鋐、申旻埈、一力辽、金明训等败绩。", "attackPoints": ["称申真谞全年胜率90%+、野榜3900分碾压柯洁最高3760分，对柯洁实现各种花式十连败（刀把五、官子逆转、AI一选打爆）。", "称柯洁被朴廷桓五大世赛全捕，亚运会输许皓鋐、LG输申旻埈、应氏杯输一力辽，农心杯超时负金明训。"], "verdict": "拿AI红利期的00后精准截杀97年前辈下坡段做田忌赛马，倒放时间线玩得真顺手！", "rebuttals": [{"text": "拆穿野榜水分与时代厚度差异：野榜众所周知韩国棋手虚高（国内大量无转播对局压根不计入）。申真谞2018年就摸到野榜第一，为何直到2021年才拿第一冠？因为当时柯洁面对的是中国“巅峰一冠群”地狱厚度，而柯洁在2019–2020年两度在世界大赛2:0零封申真谞时，黑子怎么集体失忆了？", "src": "@FHXY侦探事务所；@Das_Spiel_"}, {"text": "总战绩与断线不公被刻意隐去：申真谞哪怕刷出一波十连胜，历史总战绩也仅领先柯洁四盘；2020三星杯决赛第二局明明存在柯洁断线遭不公的实锤画面（央视频回放与9K独家视角可证），黑子却只字不提、只背诵申真谞的“滑标”。", "src": "@Das_Spiel_2026-12-21；@晚春____断线对比视频"}, {"text": "所谓“外战拖后腿”被真实数据打脸：拿单局超时负金明训抹黑柯洁？看看中国主力对金明训战绩：丁浩2-2、李轩豪1-3、谢尔豪1-1、范廷钰1-3，唯有柯洁3-0！更看2026年外战大环境拉表：截至2026-11-13，申真谞当年对阵中国棋手胜率90%+，连卞相壹对阵中国棋手胜率都达70%+（世赛本赛连胜3位00后世冠）。这是整个新生代共同面对的外战困境，把全时代的承压扣到97年柯洁一人头上纯属无脑双标！", "src": "@Das_Spiel_；@-_碎影_-2026-11-13/12-04拉表"}], "keywords": ["申真谞", "小申", "申皇", "十连败", "十擒", "十败", "散装", "花式", "刀把五", "农心杯", "21连胜", "3900", "野榜", "朴廷桓", "老朴", "许皓鋐", "许仙", "申旻埈", "大申", "一力辽", "辽神", "金明训", "严父榜", "捕的", "胜率90", "不在一个等级", "总战绩", "零封", "外战", "苦手", "孟获", "申一儿"], "quotes": ["忽然有种柯洁是狂到没边的李淳罡，申真谞是输过前者8次以力证道的王仙芝。前者睥睨天下，羞辱乃至逼死老前辈。后者刻苦钻研，屡战屡败。结果就是小申成了天下第一。好家伙。太屡战屡败了，除了前期年龄比柯洁小，输柯洁几次外，后面快十擒了。", "柯洁严父榜：捕的大：大申；药业哥；一力辽。捕的多：丁浩；朴廷桓。捕的又大又多：申真谞。", "看到柯洁十连败给小申真的太开心了，不知道有没有机会合成2星孟获", "我也不知道现在还有争议申和柯的，这两就不是一个等级的，柯洁最接近的只有冠军数，申连续几年全年胜率90+，对阵中国棋手刷了n次20+连胜，农心杯历史第一连胜，还有一个最厉害的成绩的就是，申对现役主流棋手战绩全优，中国前二十韩国前二十没有一个说对申战绩有优势的，横压所有当代棋手，这些高阶数据柯拍马都不及。野榜小申等级分3900分，而柯洁最高貌似3760左右，差太多了，"], "anchors": ["申真谞", "小申", "申皇", "十连败", "十擒", "十败", "朴廷桓", "老朴", "农心杯", "野榜", "许仙", "大申", "辽神", "金明训", "严父榜"], "oneLiner": {"kind": "appendix", "tag": "速查表 10", "label": "后续被申真谞花式十擒，申一儿竞争者", "text": "田忌赛马！避谈柯洁2019–2020两度世赛2:0零封申、避谈2020三星杯柯洁断线不公，十连胜后申总战绩仅领先四盘，且野榜对韩国本就虚高。", "src": "@FHXY侦探事务所；@Das_Spiel_", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": []}, {"id": "1.3", "dim": 1, "title": "“独占绝艺/最早吃AI红利”却反称“AI毁了围棋”", "ref": "文#3,4,6,7,12,78,146,187", "attackCore": "指控柯洁2016年底独占绝艺独立账号吃尽AI红利（搬出谢科抱怨），待2019年AI普及失去优势后又反咬“AI毁了围棋”“别人是AI傀儡”。", "attackPoints": ["称2019年AI普及前仅5–8人能用，柯洁独享绝艺账号（对比谢科采访称无独立账号），2020年8冠后AI普及便再无世冠。", "批判其最早吃红利，占不到便宜后四处洗脑“只有柯洁是人类围棋”“AI时代无围棋”。"], "verdict": "传了七年、被打脸七年、换个“谢科说”马甲还在诈尸的围棋圈第一大谣言！", "rebuttals": [{"text": "绝艺立项与全员公用铁证：绝艺2016年4月才立项（2017.12.16腾讯棋牌原文为证），2016年底网页版公测时，谢锐报道白纸黑字写着杨鼎新测了40多盘、更有高手测了200多盘，日韩朴廷桓、申真谞也都在野狐有对局记录；2018年4月23日起绝艺正式成为国家队公用训练AI（两年国手共下超两万盘）。柯洁的独立账号系腾讯授予文化大使兼早期免费帮绝艺找bug测试的酬谢，绑定“潜伏”账号（同期保留账号还有陈耀烨、罗洗河、古力），与国家队公号完全平行、丝毫不影响任何人使用。", "src": "@_我女柯酱OwO_重生版_；@Das_Spiel_；@FHXY侦探事务所"}, {"text": "“谢科说”是跨语言传话笑话：原节目里韩国主持人都说“从没听说过”，谢科抱怨“我想晋级决赛，我也想使用绝艺”是因为疫情期间他自己在杭州回不去北京棋院机房，根本不是指控谁独占；连睦镇硕当场都说“现在所有中国职业棋手都可以用了”。", "src": "@FHXY侦探事务所反黑手册01"}, {"text": "拿数据算账：AI是红利还是阵痛？柯洁8个世冠里5个是在2018年4月绝艺进国家队之前拿的！2015年无AI时柯洁全年胜率80.8%，2018年AI开源普及次年柯洁胜率骤降至61.9%、等级分暴跌近百分至2696！红利吃在骤降的胜率和缩短的统治期里吗？且2017年电圣战原话视频实证，柯洁早年就直言“很久没下内测了，太强经常输”“一开始新鲜后来觉得无聊”，从未前后变脸。", "src": "@國際象形文字2017视频；@FHXY侦探事务所"}], "keywords": ["绝艺", "AI红利", "吃红利", "独立账号", "谢科", "AI训练", "独占", "AI毁了围棋", "AI时代", "账号", "最早用AI", "最先用ai", "人类围棋", "ai傀儡", "ai星怒", "背谱", "道心", "内测", "公用", "人工智能", "ai福利", "红利"], "quotes": ["反正谢科采访说想要绝艺用。那不就是没有独立账号?除了柯洁有独立账号剩下的只有集体轮流使用的国家队账号华学明，明确说了不给账号和密码。谢科那段华学明不也给了解释?“如果谢科在应氏杯决赛期间，我们会让他单独‘享受’一个账号，但由于现状是没有计划（指决赛时间未定），所以教练组把他的这个‘福利’暂时取消了。”进了决赛延期了就没有单独账号使用权了，而且这还是进了决赛开放的福利", "柯洁16年底就用上绝艺了，17年柯狗大战时候，解说员说他已经用了半年", "还真是，柯洁16年就自己用绝艺了，不服的话一会单开一楼我给你看看当时的微博", "唉，可圣最后还是被人工智能中国棋协韩国棋协韩国规则裁判棋钟背谱常昊鱼头大小申老朴金太子卡子辽神许仙赖什么玩意丁王轩工战鹰倪总香槟联手击败了，唉，永不脱鞋"], "anchors": ["绝艺", "AI红利", "红利", "独立账号", "谢科", "背谱", "ai", "AI"], "oneLiner": {"kind": "quick", "tag": "速查话术 01", "label": "独占绝艺/吃AI红利", "text": "绝艺2016.4才立项、2018.4就全队公用，柯洁8冠里5个在2018.4前拿的，AI普及次年他胜率反从80.8%跌到61.9%。红利吃在哪了？吃在骤降的胜率里？", "src": "@FHXY侦探事务所；@國際象形文字", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}, "moreLines": [{"kind": "quick", "tag": "速查话术 02", "label": "谢科说柯洁独占", "text": "原节目连韩国主持人都说没听说过，谢科抱怨是因为疫情在杭州回不去北京机房！拿一句跨语言转述当铁证，怎么杨鼎新陈耀烨实名发言就不算证据了？", "src": "反黑手册01；@FHXY侦探事务所", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}]}, {"id": "1.4", "dim": 1, "title": "“近五年无冠/摆烂打游戏/被国家队除名/特权保送/屏蔽器影射”", "ref": "文#2,9,10,102,103,131,134,168,204", "attackCore": "指控柯洁2020年后颗粒无收、沉迷金铲铲直播不务正业、被国家队除名、靠特权保送名额，甚至影射赛场装屏蔽器后成绩断崖。", "attackPoints": ["称23–28岁巅峰期近五年世冠与国内赛双挂零，把精力耗费在直播打游戏、拍短视频和商业恰饭上。", "影射赛场安装屏蔽器后李轩豪夺冠而柯杨挂零；另有舆论造谣其被国家队除名、不敢打预选、靠特权拿种子名额。"], "verdict": "每一句都在用造谣偷换概念，刚把现役顶尖赢个遍就被骂“摆烂退役”，时间线是倒着走的？", "rebuttals": [{"text": "最新实绩与2026年度奖金榜当场打脸“摆烂退役”：2026年柯洁正式比赛7盘5胜2负，7月30日在王中王争霸赛四战全胜夺冠（连斩廖元赫、王星昊、李轩豪、党毅飞），12月进春兰杯八强；2025年亦以哀兵心态2-1卫冕棋圣并助深圳龙华围甲保级！权威《中国职业围棋纵横奖金榜（2026）》显示，柯洁在全年仅下7盘的极少参赛量下，公开奖金仍高达¥746,723（第12名），直接碾压密集参赛的第13名廖元赫（¥545,889）、第14名李轩豪（¥477,653）、第15名杨鼎新（¥471,379）！且全年直播仅2场，游戏频率远低于圈内某些棋手。", "src": "@FHXY侦探事务所；@纵横自由_2026-12-23奖金榜；@-_碎影_-"}, {"text": "彻底击碎“除名论”与“特权论”：国家队集训队是“邀请+签约”制，柯洁收到入队通知但未签《入队协议》，是自己没签而非被开除！不签协议他就没有一个国家队种子名额；春兰杯资格靠棋圣战头衔在马氏积分里实打实挣来；外卡他15个月连拒4张（最强棋士战、北海新绎杯、烂柯杯、梦百合杯）全让给别人！2019年前拿世冠还要给棋协上交大量奖金却连直通特权都没有——拒外卡叫特权、不签协议叫特权、靠积分打比赛还叫特权？", "src": "@FHXY侦探事务所反黑手册04；@Das_Spiel_"}, {"text": "反击“屏蔽器”恶臭阴谋论：2020年后因疫情网棋导致中国棋手整体胜率下滑约10%；而2026年柯洁在线下全程面棋、监管最严的王中王赛四战全胜夺冠，请问屏蔽器是专门给黑子脑子装的吗？", "src": "@FHXY侦探事务所"}], "keywords": ["无冠", "五年", "颗粒无收", "摆烂", "金铲铲", "云顶", "王者荣耀", "直播打游戏", "不务正业", "退役", "除名", "国家队", "特权", "保送", "外卡", "种子", "屏蔽器", "预选", "奖金", "下滑", "不练棋", "炸鱼", "科目四", "巅峰", "23岁", "28岁", "拿不了冠军", "一冠难求", "没成绩", "打游戏", "下棋少", "不参赛", "状态不好", "混子", "堕落", "四年", "一冠", "冠军荒"], "quotes": ["没人说他巅峰时不强吧，现在连超一流都快够不到了，发挥也不好，ai吻合率很低，捡了两次漏就被云吹上天，更是天天看着他拍小视频直播炸鱼，不练棋，那肯定现在都是黑他的呀", "我可以来补充一点，柯洁嘲讽战鹰八次复读，因为2-16出圈，还说选择直播开始，直播就是她的主业，全然不提自己第一次出圈就是因为嘲讽奚梦瑶下单，柯洁三年没拿冠军了，冷寂了一段时间，直播玩了云顶之巅，现在又变成金铲铲，有时候还在抖音播王者荣耀，明明自己才是吃抽象流量的鼻祖，但是高攻低防", "柯洁再和战鹰的事情上的确处理的很混蛋，很糟糕。但用轩工智能这桩事情来搅浑水是疯了。杨鼎新，古灵益，陈耀烨这些顶级九段就不说了，就连老看棋的人都明显能感受的到太多不合理的地方的！！！ 赛场监管加强后柯洁一冠难求甚至决赛都进不了，老看棋的人都明显能感受到太多不合理的地方的！！！ 为什么有屏蔽器后，柯圣再也拿不了冠军了，老棋迷很好奇", "科目四不下棋分反而高"], "anchors": ["无冠", "摆烂", "金铲铲", "除名", "特权", "屏蔽器", "科目四", "一冠", "冠军荒", "不练棋", "炸鱼", "云顶", "王者荣耀"], "oneLiner": {"kind": "quick", "tag": "速查话术 04", "label": "摆烂退役/没成绩", "text": "2026年柯洁仅下7盘正式赛即5胜2负、王中王四连胜夺冠、春兰杯八强，年度公开奖金仍达¥746,723（第12名），直接高于密集参赛的廖元赫、李轩豪、杨鼎新！这叫摆烂退役？", "src": "反黑手册02/05；@纵横自由_2026奖金榜", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}, "moreLines": [{"kind": "quick", "tag": "速查话术 03", "label": "被国家队除名/特权", "text": "没签《入队协议》不等于被除名！不签协议连种子名额都没有，春兰杯资格靠马氏积分硬挣，15个月拒了4张外卡全让给别人——全世界哪条规矩把拒外卡叫特权？", "src": "反黑手册04/05；@Das_Spiel_", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}]}, {"id": "1.5", "dim": 1, "title": "第29届LG杯决赛“违规退赛/自封九冠王/提前发亚军积分”", "ref": "文#18,22,28,91,144,170,189,194,199", "attackCore": "指责柯洁两轮四犯不守规则、局势不利借机闹事退赛、微博自封“九冠王”，并造谣棋协提前发放LG亚军积分保底。", "attackPoints": ["称规则赛前已有（且柯洁此前曾说“规则就是规则”），自身网棋多面棋少导致屡次放错死子，裁判下场是解决完俞斌异议后并非针对。", "讥讽其退赛后改微博简介自封“九冠王”（“永不脱鞋”），或造谣其提前拿到LG亚军积分享受保送。"], "verdict": "为了给韩国黑哨和“零胜冠军”洗地，连中韩两国官方声明都能当看不见，真是好孝心！", "rebuttals": [{"text": "中韩官方实锤与赛场全貌钉死黑哨事实：柯洁从2024综合预选一路杀进决赛、官媒记录其决赛前通宵失眠冲击九冠（自称redemption），诚意拉满。结果第二局卞相壹举手造世赛史上首次“犯规负”，决胜局裁判故意在卞相壹长考时封盘判罚白给加时，柯洁高呼“我受够了”“Areyouaplayer”抗争退赛。中国棋协当天声明“中断时机不当、不接受第三局”后不组队赴韩；韩国棋院1月28日致歉并于2月3日废除“犯规判负”！另据@纵横自由_考证，中方主办的历届世赛从未出过韩方这种奇葩盘外招；连决赛连线极力替韩方辩护的丁波后续都被查，反倒骂抗议者“输不起”？", "src": "@FHXY侦探事务所反黑手册06；@-_碎影_-《漫漫长夜》；@纵横自由_2026-10-10"}, {"text": "击碎“自封九冠”“提前发积分”与官号双标：微博简介仅改一天次日即改回，“九冠”本质是中方官方不承认第三局结果的争议，马氏积分里该届记的是0分！针对“提前发LG亚军积分保底”谣言，@_我女柯酱OwO_重生版_5分钟视频与@晚春____实证彻底打脸——廖元赫等级分不够却排预选首位，铁证积分未提前发！更具讽刺的是，卞相壹竟凭零胜LG冠拿到中方世赛种子，而棋协官号被曝“柯洁王中王夺冠不发、输棋立刻发且禁评关弹幕”，谁在被打压一目了然！", "src": "@_我女柯酱OwO_重生版_；@晚春____；@-_碎影_-2026-12-10"}], "keywords": ["LG", "lg杯", "退赛", "九冠", "九冠王", "规则", "死子", "棋盖", "卞相壹", "卡子", "大卞", "零胜", "裁判", "封盘", "罚目", "罚", "犯规", "举手", "第三局", "不接受", "重赛", "积分", "亚军积分", "马氏", "永不妥协", "永不脱鞋", "提子", "放置", "判负", "黑哨", "俞斌", "决胜局", "二冠", "两个冠军"], "quotes": ["李轩豪当年真的是被棋圈孤立，尤其你柯，最爱反串。阴阳华为、志愿军还少吗。所以国内对他几乎没人发声，围棋圈都没多少人那种（指LG决赛卞相壹举手黑掉冠军）。无人在意。", "柯洁和棋协要是承认29届lg杯，那积分也不是不能给呀（针对第29届LG杯决赛不给柯洁马氏积分）", "只有我一个人质疑，柯洁在判断自己基本输定情况下，故意犯规，故意闹事，无理要求重赛，最终愤而退赛的吗？（LG）", "大卞那个冠军蜗壳是不是也有一份功劳。（第29届LG） 还真是，两个冠军都算是盘外招赢的，而且都是柯洁参与了，第一次（2023春兰李轩豪负卞相壹）算是帮了个忙，第二次（2025LG）他自己成了被害人"], "anchors": ["LG", "lg", "退赛", "九冠", "规则", "卞相", "卡子", "死子", "举手", "提子", "封盘"], "oneLiner": {"kind": "quick", "tag": "速查话术 05", "label": "LG杯输不起/自封九冠", "text": "三番棋一局没赢的叫冠军，抗议黑哨的叫输不起？中国围棋协会“不接受第三局”的声明、韩国棋院致歉并取消“犯规判负”的新闻还挂在网上，装瞎呢？", "src": "反黑手册06；官方声明", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}, "moreLines": [{"kind": "quick", "tag": "速查话术 06", "label": "提前发LG亚军积分", "text": "造谣前先看看11月预选名单：廖元赫等级分不够却排预选首位，直接证伪“提前发积分保底”！马氏积分记的可是0分，靠嘴编规则有意思吗？", "src": "@_我女柯酱OwO_重生版_；@晚春____", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}]}, {"id": "2.1", "dim": 2, "title": "李轩豪“作弊门”幕后黑手、春兰杯支持卞相壹", "ref": "图#8｜文#58–60,68,84,90,105,158,216–217", "attackCore": "指认柯洁2021年首开质疑李轩豪先河、2022年暗戳戳点赞引网暴、事后删帖装死，春兰杯还支持卞相壹致李抑郁，至今势同水火。", "attackPoints": ["称2021年4月倡棋杯输给李轩豪后柯洁率先阴阳并纵容粉头造谣，2022年再发谜语人动态带节奏，事后删帖不道歉。", "称网暴致李轩豪抑郁看心理医生、2023春兰杯决赛负卞相壹，柯洁及粉丝当时还力挺卞相壹、直播复盘大笑。"], "verdict": "把全棋圈几十号九段一起吃瓜的事全按在柯洁一人头上背锅，玩“岁月史书”的到底是谁？", "rebuttals": [{"text": "18+张铁证还原真实始发者：所谓“厕所门”最早由伊凌涛（网名“血色风铃”）提出，多条嘲讽是唐韦星小号（“我欲成仙”）发出，最早传言追溯到2020年围甲，辜梓豪、谢尔豪、杨鼎新、陈耀烨等一众头部棋手均有参与讨论。柯洁直播仅是转述唐韦星话语；2022年底则是杨鼎新朋友圈约战，连笑已公开直播澄清：当时他和柯洁、陈耀烨、江维杰等人只是当队友开玩笑顺手点赞属误操作，根本不知杨要“搏命”，且柯洁后续还点赞了国家队工作人员的澄清动态。", "src": "@FHXY侦探事务所2025-1-30 18+截图；@國際象形文字；反黑手册07"}, {"text": "当事人早已翻篇谈笑复盘：棋院查过没作弊，柯洁删过帖、有棋手道过歉。2026年7月28日王中王胜者组决赛柯洁执白胜李轩豪后，两人在镜头前长时间复盘、有说有笑！当事人都能坐下来谈笑风生，键盘侠隔着屏幕替人编造四年“幕后黑手霸凌剧”，戏瘾比谁都大。", "src": "@FHXY侦探事务所；新浪体育2026-08"}, {"text": "顺手撕碎黑子双标与“注水人设”：谢科一句跨语言抱怨在黑子嘴里成了柯洁“独占绝艺”的铁证；杨鼎新、陈耀烨、唐韦星实名质疑李轩豪却被全赖给柯洁。就连部分自媒体为李轩豪硬吹“首冠年龄比原纪录足足大三岁”的悲情史诗人设，都被@纵横自由_精确核算打脸：李轩豪首冠年龄29岁3个月3天，只比常昊多340天（连一年都不到），连吹人设都要靠算错天数注水！", "src": "@FHXY侦探事务所2026-12-21；@纵横自由_2025-10-14"}], "keywords": ["李轩豪", "轩豪", "轩工", "轩工智能", "开狗", "作弊", "厕所", "厕所门", "心理医生", "抑郁", "春兰杯", "杨鼎新", "鼎爷", "唐韦星", "伊凌涛", "连笑", "点赞", "谜语人", "阴阳", "王中王", "17-2", "围甲", "道歉", "幕后黑手", "始作俑者", "轩工智能", "大器晚成", "孤立"], "quotes": ["轩工当时被造谣开狗赢申真谞的那盘棋也就70出头的吻合率，放现在不说不值一提吧，却也根本不值得惊讶，80以上的棋局比比皆是，简单说，就是走在了当时围棋的时代前列，率先高强度模仿学习ai打法。然后，被某些有才无德的国内棋手认为触碰了自己的蛋糕围攻，在一场外战中，被李轩豪击败的韩国方尚且没有提出质疑，却被自己人内斗成了公敌，这也就是围棋圈到底还是小众，否则简直是奇闻。", "就这样小柯爱还在嘴硬李轩豪开狗，特别是那个小冰块，和r什么玩意", "小卞两冠都可以说是柯圣送的，真爱卞。柯洁就是卞相壹的贵人，卞相壹一共俩世界冠军，一个这次LG杯对柯洁，另一个是春兰杯决赛对阵李轩豪，李轩豪当时被柯洁杨鼎新们搞得赛前看心理医生，决赛失利卞相壹夺冠真是柯洁变相助攻", "某洁粉丝当时到处带节奏网暴，我就说谁质疑谁举证就给我骂晕了。还好时间还证明一切（李轩豪疑似开狗事件）"], "anchors": ["李轩豪", "轩豪", "轩工", "开狗", "厕所", "杨鼎新", "鼎爷", "心理医生"], "oneLiner": {"kind": "quick", "tag": "速查话术 07", "label": "李轩豪作弊门幕后黑手", "text": "最早提“厕所门”的是伊凌涛，狂发嘲讽的是唐韦星小号，约战朋友圈的是杨鼎新，连笑早解释点赞是误操作！2026.7.28柯李赛后镜头前谈笑复盘，看客别替人记仇了！", "src": "@FHXY侦探事务所18+截图；新浪体育", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}, "moreLines": [{"kind": "appendix", "tag": "速查表 08", "label": "阴阳李轩豪作弊、煽动网暴、春兰杯支持卞相壹致其抑郁", "text": "移花接木！始发者为伊凌涛、唐韦星、杨鼎新等多位国手（18+截图为证），连笑早澄清点赞为误操作；2026.7.28柯李赛后镜头前谈笑复盘早翻篇。", "src": "@FHXY侦探事务所2025-1-30 18+截图；@國際象形文字", "from": "《双栏对照版》附录 20 项速查表原文"}]}, {"id": "2.2", "dim": 2, "title": "造谣申真谞作弊却拒接十番棋战书", "ref": "图#9｜文#18,90,106,145,178,185,210", "attackCore": "指控柯洁输给申真谞后造谣对方去厕所开AI，闹到韩国棋院投诉并写入自传，申真谞怒发十番棋战书后柯洁装死不敢接。", "attackPoints": ["称柯洁输棋后暗讽申真谞作弊引发国际风波，申真谞自传直指心态受损。", "称申真谞公开约战十番棋自证清白，柯洁与棋协怕10:0吓得当缩头乌龟。"], "verdict": "睁眼说瞎话之前，能不能先去翻翻2022年的新闻通稿？", "rebuttals": [{"text": "本人早已公开直播澄清辟谣：2022年农心杯后柯洁在直播中明确辟谣，自己从未在公开场合指责或实锤申真谞作弊，所谓“咬定去6次厕所”全是弹幕与自媒体借其失利情绪疯狂带节奏。（公开媒体报道", "src": "野狐/搜狐/新浪2022"}, {"text": "十番棋柯洁霸气应战，是棋协因日程拒赛：面对韩媒炒作十番棋，柯洁在直播中公开表态：“只要有十番棋我肯定会下，不存在不敢下，哪怕下成10比0我也接，输了不要一分钱奖金！”最终十番棋告吹，是因为中国围棋协会出于备战杭州亚运会日程及疫情防控安排正式拒绝韩方提案。把官方日程决策造谣成柯洁“怂了”，造谣成本真低！", "src": "腾讯/野狐/搜狐2022官方报道"}], "keywords": ["十番棋", "造谣申真谞", "申真谞作弊", "开狗", "厕所", "韩国棋院投诉", "自传", "不敢接", "应战", "缩头乌龟", "怂", "10比0", "10:0", "申皇无敌", "服了", "6次厕所", "十番棋战书", "不敢下", "拒接", "约战"], "quotes": ["造谣申真谞开狗结果申直接十番棋柯洁屁都不敢放一个", "不知道是不是我记错了，八冠王是不是还质疑过小申用ai。然后小申直接邀请他十番棋，棋协吓得不敢应战，怕10:0。可惜，柯洁好像已经被小申10：0了吧。这件事闹到韩国棋院直接打电话过来投诉了。有的，甚至还被申真谞写进自传里面了", "部分人别洗什么柯是真心敬佩，轩豪直接pyq点赞，席卷全网的质疑不用多说了，小申自传直接明写了妮可质疑他作弊，两国交涉十番棋也不是虚假新闻吧，小申总不会是没事干跑来下十番棋吧", "公众人物的发言和网友没有任何可比性，想柯洁这样的人有这样大的影响力，说别人开狗作弊这种毁人一生的指控前是不是得有基本的证据，三思而后行？可他做到了吗？先是对李轩豪，又对申真谞，根本就是巨婴没一点长进。而且李轩豪首次被质疑作弊就是柯洁提出的，开了多大的一个坏头？试问你看没看完视频，有没有了解到李轩豪本人曾受过多大影响？ 柯洁什么粉丝体量？拱火还不严重，直接一大批粉丝下场跟团。"], "anchors": ["十番棋", "开狗", "作弊", "申真谞", "小申", "缩头", "不敢接"], "oneLiner": {"kind": "quick", "tag": "速查话术 08", "label": "不敢接申真谞十番棋", "text": "2022年柯洁直播明说了“10:0也下、输了不要一分钱奖金”，是中国棋协因亚运会备战和疫情日程拒绝了韩方提案！把官方日程甩锅给棋手“怂了”，脸呢？", "src": "2022公开媒体报道", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}, "moreLines": [{"kind": "appendix", "tag": "速查表 09", "label": "下不过申真谞造谣对面开狗，申怒发十番棋战书", "text": "赤裸造谣！柯洁直播早辟谣未指责对方作弊，并霸气应战“10:0也下、不要奖金”；十番棋告吹系中国棋协因亚运备战与疫情日程拒赛。", "src": "野狐/搜狐/新浪2022；腾讯/野狐/搜狐2022官方报道", "from": "《双栏对照版》附录 20 项速查表原文"}]}, {"id": "2.3", "dim": 2, "title": "混双比赛甩锅於之莹并纵容粉丝网暴聂云霏等人", "ref": "图#14｜文#90,109,161–165,172,188", "attackCore": "指责柯洁早年骂哭於之莹并写《男女有别》阴阳，近年混双自己漏着导致输棋却任由粉丝网暴於之莹、聂云霏，还反指聂云霏“碰瓷”。", "attackPoints": ["称柯洁迟迟不落子害於之莹抢下违规，输棋后粉丝网暴於之莹及帮忙澄清的聂云霏。", "称聂云霏托兄长请柯洁管粉丝，柯洁推诿并大群指责“碰瓷”，致粉丝扩大网暴聂卫平、常昊、古力。"], "verdict": "把一场围棋直播乱象与乐子人拱火的闹剧，剪辑成“柯洁操控粉丝霸凌全场”，好一手移花接木！", "rebuttals": [{"text": "直播乱象与自媒体拱火是主因：正如@晚春____2024年5月9日长文《混双赛争议的背后，是围棋直播的系列乱象》所详述，三国名人混双赛本是规则特殊、极易配合错位的商业表演性质赛事（5月7日两人刚搭档胜日本组合晋级半决赛），读秒抢下导致的序盘错位本属场上配合失误，却被大量蹭流量解说间和自媒体疯狂煽动男女对立。", "src": "@晚春____2024-5-9长文；@Das_Spiel_2024-5-7"}, {"text": "拒绝把乐子人互撕强行连坐运动员：@Das_Spiel_2024年5月3日已拆穿，大批起哄组CP、挑拨互撕的本就是看热闹的乐子人，却被一键扣帽给柯洁粉丝；把“运动员管不了海量陌生网友的嘴”曲解为“指挥网暴”，属于典型的情绪化连坐。", "src": "@Das_Spiel_2024-5-3"}], "keywords": ["混双", "於之莹", "淤之莹", "小鱼", "聂云霏", "聂云菲", "男女有别", "骂哭", "甩锅", "搭档", "队友", "抢下", "手数", "超时", "违规", "碰瓷", "管粉丝", "肖战", "混双赛", "配合", "错位"], "quotes": ["第一句话错了，柯洁还写了一篇传世之作《男女有别》复盘，亲自下场阴阳嘲讽於之莹，可以搜来看看，其他的没发现问题。我还可以补充一点，在聂云霏网上和解之后事态本来已经平息，但在柯洁发表碰瓷论之后，他的粉丝们变本加厉开始网暴无关人士，包括聂卫平常昊古力等等。事实上，比赛开始前，有的柯粉已经对於之莹颇有微词了，因为於之莹在比赛前，说想和脾气好的棋手搭档，战鹰问了她最想和谁一起下棋，她说了三个人，也没提柯洁", "柯需要道歉的人多了去了：阴阳李世石下假棋并煽动粉丝写“600字的小作文”，输不起辱骂解说员，混双输棋diss女队友，输不起诬陷国内男棋手，输不起造谣泼脏水国外男棋手……", "柯做过的烂事一箩筐。输棋后骂前辈女棋手仇丹云说“老女人，想揍她”，仅因她是这盘棋的解说员。央视直播比赛中形式不妙时对朴廷桓扔棋子用韩语骂阿西吧且悔棋。输棋后骂混双队友。多次莫须有造谣诬蔑同行作弊向对手泼脏水。也就圈子冷很多圈外人不知罢了，否则早名声扫地了。", "@柯洁，你什么时候向被你污蔑造谣的申真谞、李轩豪道歉？什么时候给被你粉丝网暴开盒的於之莹和战鹰道歉？你不能自己受气了，就表现出天大的委屈，而别人因为你被网暴到抑郁症了，你就装死吧？（LG冠军被黑后）"], "anchors": ["混双", "於之莹", "淤之莹", "聂云", "男女有别"], "oneLiner": {"kind": "appendix", "tag": "速查表 14", "label": "混双自己失误甩锅於之莹，粉丝网暴小於", "text": "责任转嫁！混双赛序盘错位属特殊规则配合失误，经无良直播间与乐子人煽动放大（@晚春____长文详述），将陌生网友口水战连坐运动员毫无道理。", "src": "@晚春____2024-5-9长文；@Das_Spiel_2024-5-7", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": []}, {"id": "2.4", "dim": 2, "title": "“战鹰事件（柯鹰之熟）”与所谓高攻低防、恩将仇报", "ref": "文#70,108,111,120,144,155,169,200", "attackCore": "指责柯洁平日高频拿战鹰“2-16”“八次复读”开玩笑，LG杯后战鹰开一句玩笑便翻脸怼“我跟你很熟吗”并试图引导网暴，遭全网反噬。", "attackPoints": ["称战鹰在LG杯期间力挺柯洁，平时配合打圆场，柯洁却顺风局用“这个时间点”挑动爱国情绪想按死战鹰。", "将其塑造成“只许自己欺负弱者、不许别人开半句玩笑”的恶毒双标人设。"], "verdict": "把“蹭流量吃红利反咬一口”的公关大戏硬洗成白莲花遭霸凌，《七大谎言辟谣》直接扒干底裤！", "rebuttals": [{"text": "谁在抬咖、谁在消费谁？299工作室拍拜年视频时战鹰远未达巅峰，是柯洁纯给战鹰抬咖；柯洁退出B站、双方毫无利益关系后仍给战鹰推荐工作；柯洁从不聊战鹰小故事，反倒是战鹰多次消费柯洁小故事，且在有男友前提下纵容CP粉炒CP，直到柯洁方表达不满才制止。", "src": "@夜有星光若流苏_转《七大谎言辟谣》"}, {"text": "梗与恶意标签的真正源头：“2-16、熬老太太、八定王”全是战鹰自己反复讲烂的自述故事，是战鹰粉丝刷到柯洁直播间逼他锐评；相反，“没有女棋手愿意和柯洁下棋”是从战鹰嘴里传出，“有才无德”在社媒扩散亦是战鹰直播间cue和拷打！", "src": "@夜有星光若流苏_转《七大谎言辟谣》"}, {"text": "LG杯“最支持”纯属谎言且发生线下骚扰与水军围攻：第二盘出事时木上野狐（被封数次）、9k、连笑、雪糕早已猛烈声援，战鹰去录节目根本未播，是最晚下场、措辞最克制却吃下最多涨粉红利者；2025.1.28（除夕）至2.2期间，柯洁遭遇头像变黑、联系不上与大批水军黑子围攻，舰长群并于2025年2月2日正式解散；2025年12月9日围甲现场更发生自称战鹰直播间人员扰乱赛场、试图对柯洁动手动脚的恶劣事件！别人戳伤疤反击一句叫“巨婴”，这双标比韩国裁判还溜！", "src": "@夜有星光若流苏_；@-_碎影_-2026-8-29时间线存档；@FHXY侦探事务所2025-12-9置顶"}], "keywords": ["战鹰", "鹰酱", "鹰子", "2-16", "2比16", "八次复读", "复读", "柯鹰之熟", "很熟", "恩将仇报", "高攻低防", "破防", "抬咖", "蹭流量", "道歉", "七大谎言", "299", "陈艺溢", "骚扰", "2:16", "二比十六"], "quotes": ["我可以来补充一点，柯洁嘲讽战鹰八次复读，因为2-16出圈，还说选择直播开始，直播就是她的主业，全然不提自己第一次出圈就是因为嘲讽奚梦瑶下单，柯洁三年没拿冠军了，冷寂了一段时间，直播玩了云顶之巅，现在又变成金铲铲，有时候还在抖音播王者荣耀，明明自己才是吃抽象流量的鼻祖，但是高攻低防", "本来lg杯挺同情他的，直到战鹰道歉，才知道柯洁是多么在意自己的面子，只能说柯洁太懂流量了", "柯洁自食其果，现在破防了，况且战鹰确实没有嘲讽他，就那么玻璃心？自己最喜欢瞧不着这个瞧不起那个", "捷豹抽象之处在于，你喜欢他、帮他说话，并不影响他不把你当人看，现在站台捷豹这批人说白了ylglg而已，老柯粉要么被驯化提纯了，要么早就被背刺破防转黑了。蜗壳：我和你很熟吗？"], "anchors": ["战鹰", "很熟", "恩将", "2-16", "2比16", "复读", "高攻低防", "抬咖"], "oneLiner": {"kind": "quick", "tag": "速查话术 10", "label": "战鹰事件恩将仇报", "text": "299拜年柯洁给战鹰抬咖、退B站后仍推工作；反倒是“无女棋手愿下棋”“有才无德”出自战鹰直播间，2025.12.9围甲现场还有自称其直播间人员骚扰柯洁！谁在恩将仇报？", "src": "@夜有星光若流苏_；@FHXY侦探事务所", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}, "moreLines": []}, {"id": "2.5", "dim": 2, "title": "攻击李世石、仇丹云、朴廷桓、日本棋院/金明训、杨舟、丁浩等", "ref": "图#18｜文#121,156,179,181,183,196,210", "attackCore": "拼凑柯洁早年质疑李世石假棋、输棋骂仇丹云、赛场骂朴廷桓、直播调侃日本棋院/金明训及杨舟、粉丝迁怒丁浩等言行，指控其“四处树敌”。", "attackPoints": ["罗列早年针对李世石（波及李喆）、前辈女解说仇丹云、朴廷桓、日本棋院、金明训、杨舟、谢少博的口嗨或争执。", "将2024农心杯个别网友指责丁浩看音乐节也算在柯洁头上。"], "verdict": "把十几年间的赛前垃圾话、私下吐槽和陌生网友口水战大锅乱炖，凑出“全球通缉令”？", "rebuttals": [{"text": "垃圾话文化与双重标准：竞技体育本有垃圾话传统（当年柯洁“传奇是时候落幕了”还曾被媒体奉为经典），拿17岁少年气盛口嗨反复鞭尸，却对李世石赛场公开拒握手、要求重画重下视而不见，典型“只准别人真性情，不准柯洁有脾气”。", "src": "@國際象形文字存档对比"}, {"text": "拒绝无底线的全网连坐：把2024农心杯个别网友埋怨丁浩看音乐节直接记到柯洁头上更是荒唐——按这套连坐法，全网几万条造谣咒骂柯洁的黑评，是不是全该算到申真谞、李轩豪、丁浩本人头上？", "src": "逻辑拆解"}], "keywords": ["仇丹云", "老女人", "解说", "扔棋子", "阿西吧", "日本棋院", "臭气篓子", "懒汉", "金明训", "臭棋篓子", "杨舟", "谢少博", "沸羊羊", "丁浩", "音乐节", "假棋", "600字", "李喆", "退网", "垃圾话", "拒绝握手", "李世石", "仇丹云", "咒骂", "对手", "骂前辈", "四出树敌", "四处树敌"], "quotes": ["柯做过的烂事一箩筐。输棋后骂前辈女棋手仇丹云说“老女人，想揍她”，仅因她是这盘棋的解说员。央视直播比赛中形式不妙时对朴廷桓扔棋子用韩语骂阿西吧且悔棋。输棋后骂混双队友。多次莫须有造谣诬蔑同行作弊向对手泼脏水。也就圈子冷很多圈外人不知罢了，否则早名声扫地了。", "柯洁严父榜：捕的大：大申；药业哥；一力辽。捕的多：丁浩；朴廷桓。捕的又大又多：申真谞。", "当年柯洁阴阳李世石签议下假棋，煽动粉丝写“600字的小作文”。棋手李喆为李世石说话，被柯粉网暴退网。", "柯需要道歉的人多了去了：阴阳李世石下假棋并煽动粉丝写“600字的小作文”，输不起辱骂解说员，混双输棋diss女队友，输不起诬陷国内男棋手，输不起造谣泼脏水国外男棋手……"], "anchors": ["仇丹云", "金明训", "一力辽", "日本棋院", "丁浩", "杨舟", "假棋", "阿西吧", "臭棋篓子", "臭气篓子", "李世石", "扔棋子", "摔棋子"], "oneLiner": {"kind": "appendix", "tag": "速查表 18", "label": "粉圈常年攻击李轩豪、古力、李世石、申真谞、丁浩等棋手", "text": "双标连坐！将互联网饭圈混战与个体网友言论全按给柯洁本人，却无视反柯黑粉常年炮制37页合订本、造谣网暴与外貌羞辱诅咒。", "src": "@國際象形文字存档对比；逻辑拆解", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": []}, {"id": "3.1", "dim": 3, "title": "阴阳嘲讽华为致撤资，“端起碗骂娘”", "ref": "图#3｜文#30,32,36,41,107,116,124,202,208", "attackCore": "指控华为“用爱发电”赞助围甲5年数千万，柯洁作为最大受益者却屡次阴阳华为手机与汽车，最终气走赞助商砸了行业饭碗。", "attackPoints": ["称柯洁一边喊底层棋手待遇差，一边在直播间反复讽刺华为是“白象”、问界47万是“智商税”。", "把华为停止冠名围甲全盘归咎于柯洁一人“嘴臭气走金主”。"], "verdict": "造这个谣的人不是法盲就是商盲，三重铁证直接糊脸！", "rebuttals": [{"text": "铁证一：合同早到期且早已明确不续约：华为当年正是冲着柯洁人机大战的史诗热度才签下5年协议，且很早就明确到期不再续约，企业正常营销周期调整与柯洁吐槽车价风马牛不相及。", "src": "@夜有星光若流苏_转《七大谎言辟谣》"}, {"text": "铁证二：谁真吓跑了赞助商？2025年赞助商全面避险是因为LG杯棋协软弱丢掉围棋文化光环，叠加柯洁不参赛导致赛事丧失商业价值！而且柯洁早年公开用华为、2020–2023网棋按要求自备华为笔记本，2025年1月底还刚接了荣耀（Honor）推广合作——真结死仇人家会找他合作？", "src": "@國際象形文字2025-9-9/2026-11-28；@晚春____；@FHXY侦探事务所"}, {"text": "铁证三：到底是谁“端了碗”？赞助经费是给官方协会而非棋手个人！新浪棋牌围甲颁奖实录铁证：华为赞助期间，原本十万元的个人现金大奖反而全变成了华为保时捷手机或平板！企业冲着柯洁人气投钱，钱进协会口袋，棋手拿冠还要和协会分成，最后赞助撤了全甩锅柯洁——这不叫端起碗骂娘，这叫卸磨杀驴！", "src": "@FHXY侦探事务所2026-12-11；@國際象形文字"}], "keywords": ["华为", "围甲", "赞助", "赞助商", "撤资", "白象", "问界", "智商税", "爱国营销", "金主", "停止赞助", "冠名", "长津湖", "冷锋蓝", "鸿蒙", "不续约", "荣耀", "保时捷", "华子", "赞助费"], "quotes": ["柯洁的人品一直都是这样，窝里横的不行，华为做的最错的事就是赞助了围甲，自从赞助之后就被咱们围棋第一人追着咬，从手机咬到车。嘻嘻现在不赞助了终于清闲了", "柯洁不喜欢战狼，所以棋协派给他一个不战狼的教练；柯洁不喜欢华为，所以华为停止了赞助围甲；柯洁曾大加赞赏韩国的体育精神，怒喷小粉红，所以韩国严格贯彻了自己的体育精神；柯洁喜欢开玩笑，所以战鹰和他开了个玩笑。", "牢柯之前还气走了最大的赞助商华为，围棋界最抽象的人就是他", "纯纯的烂人。阴阳赞助商，自己是第一人有钱无所谓，直接把华为赞助商气走"], "anchors": ["华为", "围甲", "赞助", "问界", "白象", "华子", "撤资"], "oneLiner": {"kind": "quick", "tag": "速查话术 09", "label": "骂走华为赞助商", "text": "华为因柯洁人机大战热度签5年且早明示不续约；赞助给协会且十万个人大奖反变手机平板；2025.1柯洁还刚接了荣耀合作。把棋协软弱丢赞助的锅扣柯洁头上，真会卸磨杀驴！", "src": "@夜有星光若流苏_；@FHXY侦探事务所", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}, "moreLines": [{"kind": "appendix", "tag": "速查表 03", "label": "多次阴阳嘲讽围棋赞助商华为，端起碗骂娘致撤资", "text": "三重打脸！华为因柯洁人机大战签5年早明示不续约；赞助归协会且十万大奖变手机平板；2025.1柯洁刚接荣耀合作，撤资锅系棋协软弱。", "src": "@夜有星光若流苏_转《七大谎言辟谣》；@國際象形文字2025-9-9/2026-11-28", "from": "《双栏对照版》附录 20 项速查表原文"}]}, {"id": "3.2", "dim": 3, "title": "骂华为转投小鹏、谄媚雷军、变脸何猷君与杨笠（“媚上欺下”）", "ref": "图#4,5,6,7｜文#49,90,109,111,121,188,193", "attackCore": "拼贴“嫌问界贵转头接小鹏被何小鹏戏耍”“对雷军说指导一盘棋”“骂完奚梦瑶恭维何猷君”“反女权后和杨笠同车”，定性其“媚上欺下、毫无风骨”。", "attackPoints": ["称刚吐槽47万问界就接35/37万小鹏商单极尽赞美，被何小鹏当众反问“贵吗？一点都不贵”。", "将对雷军客套、与何猷君连麦叫何总、与杨笠同录节目拼贴为“见权贵就下跪的劣质社达”。"], "verdict": "把正常的消费评价、中国式客套与综艺职场礼仪解读成“下跪”，自己膝盖软看谁都像在跪！", "rebuttals": [{"text": "消费观≠品牌仇恨，商业代言≠双标：普通人感慨47万车贵买不起天经地义，后来按市场规则接35万级车企商业推广、现场与品牌老板互动玩梗，被恶意渲染成“跪舔被戏耍”。对雷军说“请指导一盘棋”本是典型中国式谦辞，且2025年5月雷军互动热搜本质是柯洁名人效应被车企水军拿来当营销工具人。", "src": "@FHXY侦探事务所2025-5-1"}, {"text": "职场体面被污名化为“两面三刀”：年轻时随口吐槽娱乐热搜，后来在商业电竞局或综艺录制现场对同行嘉宾何猷君、杨笠保持基本礼貌与合作体面，本是成年人的职业素养。不掀桌子骂“媚上”，真怼人又骂“巨婴”——横竖话都让黑子说绝了！", "src": "逻辑反驳"}], "keywords": ["小鹏", "何小鹏", "雷军", "雷总", "小米", "何猷君", "何总", "奚梦瑶", "杨笠", "女权", "媚上", "欺下", "下跪", "社达", "两面三刀", "变脸", "跪舔", "代言", "指导我", "五斗折腰", "权贵", "双标"], "quotes": ["太多了，柯洁后来还跟奚梦瑶老公连麦打游戏，张嘴闭嘴何总何总的；还对崔精进行容貌羞辱嘲讽别人丑阴阳什么“美女棋手”、开黄腔说等下自己“缴枪”了怎么办；在群里攻击杨舟又没活又菜到哪直播都没人看；攻击给谢少博上舰的是沸羊羊等等等等，太多了，根本数不过来，我都只能讲一些大的黑料说，小的那是数不胜数，怎么统计都会漏掉", "柯也中在业界的黑点也就造谣和棋品差，但是在其他领域的可都是大节奏吧，华为，女权啥的。柯看长津湖嘲讽志愿军烈士的视频己经被翻出来了……", "他一直就是这样的人，当年在微博跟女拳对冲，被冲烂了，说退微博不会再用，还说自己有点玉玉了，然后他兄弟抑郁自杀的。他退微博不是因为和女权对冲，是被自己跳楼的偷拍犯粉丝吓到了", "作为抽象乐子人，哥们在wb时期就关注柯洁了，自引抽象粉被反噬，退wb入b站，再到后来的评论区和bu对线破防退b，过几天就代言小鹏框框回旋镖，前面大卞以为都能洗白翻盘了，结果倒得这么快。卡子出事那天以为蜗壳要在中文互联网上成就不死金身，从此黑料一抛过去皆虚妄，没想到他还能整出这种惊喜"], "anchors": ["小鹏", "雷军", "雷总", "何猷君", "何总", "奚梦瑶", "杨笠", "女权", "媚上", "跪舔"], "oneLiner": {"kind": "appendix", "tag": "速查表 04", "label": "骂完华为转头跪舔小鹏，被何小鹏当众戏耍", "text": "强行曲解！普通人吐槽47万车贵与按市场规则接35万级商单互不冲突，活动现场老板开玩笑活跃气氛被恶意炒作成“当众戏耍”。", "src": "@FHXY侦探事务所2025-5-1；逻辑反驳", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": [{"kind": "appendix", "tag": "速查表 05", "label": "谄媚雷总“能指导我一盘棋吗”，毫无棋士之风", "text": "吹毛求疵！围棋冠军对跨界企业家客气一句属中国式谦辞，且2025.5雷军热搜本质是柯洁名人效应被车企水军当了营销工具人。", "src": "@FHXY侦探事务所2025-5-1；逻辑反驳", "from": "《双栏对照版》附录 20 项速查表原文"}, {"kind": "appendix", "tag": "速查表 06", "label": "骂完奚梦瑶，转头对何猷君毕恭毕敬笑脸相迎", "text": "双标绑架！早年吐槽娱乐热搜与后来商业活动对同行嘉宾保持职场礼貌并不冲突，不掀桌子骂“媚上”，真怼人又骂“巨婴”。", "src": "@FHXY侦探事务所2025-5-1；逻辑反驳", "from": "《双栏对照版》附录 20 项速查表原文"}, {"kind": "appendix", "tag": "速查表 07", "label": "打完拳就和杨笠美美坐一车", "text": "混淆私见与工作！综艺录制同场保持基本合作体面是成年人职业素养，强行拼贴成“毫无原则”纯属为了黑而黑。", "src": "@FHXY侦探事务所2025-5-1；逻辑反驳", "from": "《双栏对照版》附录 20 项速查表原文"}]}, {"id": "3.3", "dim": 3, "title": "嘲笑B站用户没钱后删评退站、地图炮淄博烧烤", "ref": "图#2｜文#29,42,45,73,90,109,117,188", "attackCore": "指责柯洁居高临下嘲笑B站网友买不起47万车，被晒单打脸后破防偷偷删评、开7天关注限制并跑路退B站；地图炮吃淄博烧烤的人却夸自家饭店。", "attackPoints": ["称柯洁发动态讥讽B友买不起豪车，遭晒单后删评控评并立誓永退B站。", "称其骂排队吃淄博烧烤的人“脑子有问题”，转头称去自家饭店粤江南的都是“聪明人、兄弟”。"], "verdict": "车圈白热化水军围攻在前、正常冷处理止损在后，倒打一耙玩得真溜！", "rebuttals": [{"text": "还原2023年底退B站真实语境：当时正值汽车圈最敏感的口水战期，柯洁感慨47万车贵、质疑评论区是否真有那么多人随手买47万豪车，瞬间招致大批跨界车圈水军和黑粉涌入人身攻击。面对被彻底污染的评论区，限制恶意留言、停止在B站发动态（优质视频仍照常同步）是完全理性的止损。", "src": "网易/公开报道2023-12"}, {"text": "拒绝对直播嘴快切片搞文字狱：柯洁直播向来嘴快爱玩梗，吐槽网红跟风排长队、顺嘴给自家餐厅打广告，被黑粉掐头去尾做成“仇视底层普通人”的罪状。棋手不是念稿机器，拿几秒直播切片无限上纲上线纯属吹毛求疵。", "src": "语境还原"}], "keywords": ["B站", "b站", "bu", "b友", "b小将", "没钱", "穷", "买不起", "删评", "退站", "退b", "7天", "关注七天", "淄博", "烧烤", "粤江南", "地图炮", "普通人", "底层", "嘲讽网友", "换平台", "提纯", "退网", "破防跑路"], "quotes": ["人家嫌弃bu没钱去找du恰米了，怎么还能被bu心疼啊", "作为抽象乐子人，哥们在wb时期就关注柯洁了，自引抽象粉被反噬，退wb入b站，再到后来的评论区和bu对线破防退b，过几天就代言小鹏框框回旋镖，前面大卞以为都能洗白翻盘了，结果倒得这么快。卡子出事那天以为蜗壳要在中文互联网上成就不死金身，从此黑料一抛过去皆虚妄，没想到他还能整出这种惊喜", "在b站的自我破防可不就是巨婴行为吗？自己带节奏自己给自己带破防跑路了", "一想到现在柯洁还有粉丝就无语。柯洁根本不把粉丝当人看，觉得b站网友钱少事多，可以搜一下柯洁退b站"], "anchors": ["B站", "b站", "淄博", "烧烤", "没钱", "删评", "b友", "bu", "b小将", "退站"], "oneLiner": {"kind": "appendix", "tag": "速查表 02", "label": "嘲笑B站用户没钱，被甩证据后偷偷删评退B站", "text": "断章取义！2023底车圈白热化骂战期，柯洁感慨47万车贵遭大批跨界水军围攻，限制恶意留言、停发动态属面对网暴的理性止损。", "src": "网易/公开报道2023-12；语境还原", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": []}, {"id": "3.4", "dim": 3, "title": "舰长群520礼盒“提纯”割韭菜与疑似“诈捐”", "ref": "文#41,61,73,157,184", "attackCore": "指控柯洁舰长群要求138上舰后再花520买礼盒否则踢人，并质疑其B站直播收益未兑现捐款，嘲讽“捐给保时捷了”。", "attackPoints": ["称其只认钱、把粉丝当提款机，逼问粉丝能否提供实质性购买。", "拿申真谞捐武汉、李世石捐汶川对比，影射柯洁在B站“诈捐骗礼物”。"], "verdict": "空口白牙造谣违法违纪，实锤呢？报案回执呢？", "rebuttals": [{"text": "主动解散舰长群与粉丝群、公开拒收礼物：柯洁因运动员身份早就主动解散了绝大多数粉丝群（舰长群更于2025年2月2日正式解散，有精确时间线存档为证），根本不靠饭圈割韭菜维生；他更专门拍视频叮嘱粉丝“以后不收礼物只收信”，连鲜花都不收，只因赶飞机不便且不想让粉丝破费！粉丝自发买票看棋、买队里明信片、送孩子学棋叫正常体育消费，哪门子的割韭菜？", "src": "@FHXY侦探事务所2025-4-29；@-_碎影_-2026-8-29存档；@_我女柯酱OwO_重生版_2026-11-2"}, {"text": "“诈捐”纯属匿名社区零证据造谣：全网无任何官方机构、主流媒体或受捐方指控柯洁存在“诈捐”或“礼盒诈骗”，全靠黑粉一句“捐给保时捷了”空口传谣。拿匿名嘴炮当罪证，谁的清白经得起这么泼？", "src": "公开事实核查"}], "keywords": ["舰长", "520", "138", "礼盒", "提纯", "割韭菜", "诈捐", "捐款", "捐", "保时捷", "直播收益", "刷礼物", "上舰", "粉丝群", "收礼物", "骗礼物", "武汉", "汶川", "慈善", "礼物", "舰长群"], "quotes": ["这一次就麻烦了，连我这种不关注围棋的人都关注到了，只能讲你喷其它企业还好些，喷华为真的不知道怎么想的，而且你还这么容易生气以后你会更难受，数码评测和汽车评测都是两种观点要不大夸得夸，要不就是选择性说优点。 138的舰长上了吗？520的礼盒买了吗？知名棋手柯洁曾经说过“别逃避我的问题请回答我你能提供除了支持呐喊以外的实质性购买吗?”", "突然想到柯目四不仅造谣还诈捐啊，申真谞给武汉捐过款，李世石08年赢了一场比赛之后跟亚军商量把奖金共同捐给汶川，柯目四说是把直播收益捐了，那就不好说了。 捐给保时捷了。", "捷豹抽象之处在于，你喜欢他、帮他说话，并不影响他不把你当人看，现在站台捷豹这批人说白了ylglg而已，老柯粉要么被驯化提纯了，要么早就被背刺破防转黑了。蜗壳：我和你很熟吗？", "太多了，柯洁后来还跟奚梦瑶老公连麦打游戏，张嘴闭嘴何总何总的；还对崔精进行容貌羞辱嘲讽别人丑阴阳什么“美女棋手”、开黄腔说等下自己“缴枪”了怎么办；在群里攻击杨舟又没活又菜到哪直播都没人看；攻击给谢少博上舰的是沸羊羊等等等等，太多了，根本数不过来，我都只能讲一些大的黑料说，小的那是数不胜数，怎么统计都会漏掉"], "anchors": ["舰长", "520", "礼盒", "诈捐", "上舰", "提纯", "割韭菜"], "oneLiner": {"kind": "verdict", "tag": "犀利破局", "label": "空口白牙造谣违法违纪，实锤呢？报案回执呢？", "text": "空口白牙造谣违法违纪，实锤呢？报案回执呢？", "src": "@FHXY侦探事务所2025-4-29；@-_碎影_-2026-8-29存档", "from": "《双栏对照版》犀利破局原文"}, "moreLines": []}, {"id": "4.1", "dim": 4, "title": "赛场摔棋子、悔棋、爆粗口（“棋品堪忧”）", "ref": "图#20｜文#65,87,156,171", "attackCore": "列举早年赛场摔棋子、对朴廷桓扔棋子骂“阿西吧”及爆粗口，翻出其说过“摆弄棋子噪声干扰对手”讽刺言行割裂。", "attackPoints": ["称柯洁输不起、在央视直播及大赛中多次摔棋子、爆粗口，棋品极差。", "拿其曾经强调“平心静气下棋”的话做回旋镖打脸。"], "verdict": "拿高压胜负瞬间的几秒情绪切片否定十几年人品，却对一线真实见证装聋作哑！", "rebuttals": [{"text": "正视顶级胜负师高压情绪与双标对比：几小时脑力极限搏杀中，失误后拍大腿、自扇耳光、重落子在中日韩顶级棋手中屡见不鲜——连被黑子吹上天的李世石，历史上都有过公开拒绝握手、要求重画重下等争议，唯独对柯洁无限放大。", "src": "@國際象形文字对比留档"}, {"text": "一线工作人员真实见证击碎污蔑：真正看人品要看台下对普通人的态度：2026年棋圣战后一线工作人员亲笔长文《细微处见人品真章》详细记录了柯洁在镜头外谦逊有礼、处处体谅工作人员的细节，远比十年老切片更有说服力。", "src": "@夜有星光若流苏_；@_我女柯酱OwO_重生版_2026-12-11"}], "keywords": ["摔棋子", "扔棋子", "悔棋", "粗口", "c语言", "棋品", "素质", "拍钟", "拍桌子", "摔", "骂人", "爆粗", "盘外招", "噪声", "摆弄棋子", "平心静气", "骂脏话", "失态", "砸棋子"], "quotes": ["柯洁最抽象的是下棋时局势不利用盘外招，对国人用c语言，对韩国人用阿西巴。这厮棋品是真差，也就被棋品更差的卡子哥制裁了。", "柯做过的烂事一箩筐。输棋后骂前辈女棋手仇丹云说“老女人，想揍她”，仅因她是这盘棋的解说员。央视直播比赛中形式不妙时对朴廷桓扔棋子用韩语骂阿西吧且悔棋。输棋后骂混双队友。多次莫须有造谣诬蔑同行作弊向对手泼脏水。也就圈子冷很多圈外人不知罢了，否则早名声扫地了。", "非常喜欢柯洁的一句话：下棋子时摆弄棋子发出的噪声，它会干扰到对方的思考，平心静气才能下好每一盘棋你柯最擅长的就是顺丰变逆风，回旋镖扎自己身上（LG决赛被黑）。 你柯最喜欢的就是下棋的时候摔棋子，C语言", "柯也中在业界的黑点也就造谣和棋品差，但是在其他领域的可都是大节奏吧，华为，女权啥的。柯看长津湖嘲讽志愿军烈士的视频己经被翻出来了……"], "anchors": ["摔棋子", "阿西吧", "棋品", "粗口", "c语言", "悔棋", "扔棋子", "砸棋子", "爆粗"], "oneLiner": {"kind": "appendix", "tag": "速查表 20", "label": "多次摔棋子、爆粗口，棋品堪忧", "text": "双标放大！高压决胜局情绪外露在顶级胜负师（含李世石拒握手重下）中屡见不鲜；2026棋圣战工作人员《细微处见人品真章》实证其台下谦逊有礼。", "src": "@國際象形文字对比留档；@夜有星光若流苏_", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": []}, {"id": "4.2", "dim": 4, "title": "对女棋手崔精开黄腔、容貌羞辱与“美人计”", "ref": "图#15｜文#18,71,77,109,121,157,190,213", "attackCore": "指控柯洁对崔精容貌羞辱、开黄腔（“缴枪”）、微博发凸点图污蔑“美人计盘外招”，并用野狐小号造黄谣。", "attackPoints": ["称柯洁在微博及直播间多次对韩国女棋手崔精开低俗黄腔、发不雅截图。", "指控其借野狐ID“潜伏”对崔精造黄谣。"], "verdict": "剪掉前文、把女棋手自己的自嘲原话栽赃成柯洁造黄谣，真是恶意拼贴教科书！", "rebuttals": [{"text": "“美人计”系崔精本人自嘲原话转述：@國際象形文字（2026-12-11）早已明确澄清，所谓“美人计”根本不是柯洁发明来羞辱崔精的，而是崔精本人用来调侃自己的原话，柯洁只是顺着语境原话转述！黑子砍掉来源直接扣帽“开黄腔”，居心叵测。", "src": "@國際象形文字2026-12-11"}, {"text": "驳斥踩组糊图造谣与拉郎踩人：所谓小号造黄谣多系踩组、豆瓣等黑料集散地靠模糊截图脑补连线，借强行拉郎“於之莹/崔精”来拉踩柯洁骗流量（@FHXY侦探事务所2026-9-20已公开拆穿）。", "src": "@FHXY侦探事务所2026-9-20"}], "keywords": ["崔精", "黄腔", "黄谣", "凸点", "美人计", "缴枪", "造黄谣", "潜伏", "小号", "容貌", "性骚扰", "不穿", "bra", "内衣", "性别", "黄段子", "下头", "女棋手", "开黄腔", "意淫", "羞辱"], "quotes": ["太多了，柯洁后来还跟奚梦瑶老公连麦打游戏，张嘴闭嘴何总何总的；还对崔精进行容貌羞辱嘲讽别人丑阴阳什么“美女棋手”、开黄腔说等下自己“缴枪”了怎么办；在群里攻击杨舟又没活又菜到哪直播都没人看；攻击给谢少博上舰的是沸羊羊等等等等，太多了，根本数不过来，我都只能讲一些大的黑料说，小的那是数不胜数，怎么统计都会漏掉", "牢柯之前还造女棋手崔精的黄谣，给不了解的路人朋友们科普一下，柯洁在野狐的名字叫潜伏，也就是图中的这个人。", "他做的出生事多了去了，小号造女棋手黄谣，侮辱棋协金主，在b站直播说捐款骗礼物....很难说哪件事是最出生的", "你牛大了大卞lg杯那俩局还算大卞赢。 回复：就应该算。 对对对，goat应该是这样的，goat应该是直播打游戏，比赛输了之后内涵对面去厕所用ai被回怼邀请十番棋后装死，开女棋手黄腔，内涵造谣国家队队友作弊的"], "anchors": ["崔精", "美人计", "黄腔", "凸点", "缴枪", "黄谣", "黄段子"], "oneLiner": {"kind": "quick", "tag": "速查话术 11", "label": "崔精“美人计”开黄腔", "text": "“美人计”是崔精本人调侃自己的原话，柯洁只是原话转述！把女棋手自己的玩笑砍掉前文栽赃给柯洁造黄谣，断章取义玩出花了。", "src": "@國際象形文字2026-12-11", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}, "moreLines": [{"kind": "appendix", "tag": "速查表 15", "label": "对女棋手崔精开黄腔", "text": "栽赃剪辑！“美人计”系崔精本人自嘲原话，柯洁仅原话转述（@國際象形文字澄清）；所谓小号造黄谣全凭踩组糊图脑补。", "src": "@國際象形文字2026-12-11；@FHXY侦探事务所2026-9-20", "from": "《双栏对照版》附录 20 项速查表原文"}]}, {"id": "4.3", "dim": 4, "title": "微博互关粉丝偷拍自杀（退博导火索）、嘲讽抑郁症与涉幼擦边", "ref": "图#1｜文#71,89,109,165,175", "attackCore": "宣称退博真正导火索是互关偷拍犯粉丝自杀；指控其骂抑郁症“矫揉造作”网暴博主，甚至硬塞“涉幼谐音梗”质疑炼铜。", "attackPoints": ["称柯洁退微博并非因女权对冲，而是被自己互关的偷拍犯粉丝跳楼自杀吓跑。", "称其骂抑郁症矫揉造作引导网暴，并拿模糊截图质疑其对幼童说低俗谐音梗。"], "verdict": "篡改退博历史、连挚友离世遭网暴的真相都敢抹杀，黑子还有半分底线吗？", "rebuttals": [{"text": "2020年退博真实导火索铁证如山：2020年7月5日，柯洁挚友、国手范蕴若因抑郁症不幸坠楼离世，柯洁悲痛发文悼念好友，却遭微博极端网民涌入评论区恶毒辱骂、消费逝者狂欢网暴，柯洁不堪忍受才宣布无限期退博（野狐/新浪2020报道白纸黑字可查，@FHXY侦探事务所2025-5-28重申）。把素昧平生的互关网友极端个案泼脏水到柯洁头上，简直丧心病狂！", "src": "新浪/野狐2020-7报道；@FHXY侦探事务所"}, {"text": "连黑子自己都承认“炼铜指控牵强”：把早年微博骂战针对装病博同情者的气话泛化成仇视全体患者；更可笑的是原文档#109整理者自己都写明涉幼谐音梗“这个牵强”，却仍硬塞进黑料清单凑数——可见真黑料有多贫瘠！", "src": "原文档#109自曝其短"}], "keywords": ["退博", "退微博", "微博", "抑郁症", "抑郁", "矫揉造作", "玉玉", "偷拍", "自杀", "跳楼", "范蕴若", "涉幼", "炼铜", "领养", "肾好", "互关", "网暴博主", "检测报告", "玉玉症", "心理疾病"], "quotes": ["他一直就是这样的人，当年在微博跟女拳对冲，被冲烂了，说退微博不会再用，还说自己有点玉玉了，然后他兄弟抑郁自杀的。他退微博不是因为和女权对冲，是被自己跳楼的偷拍犯粉丝吓到了", "当年柯洁在微博说抑郁症是“矫揉造作”。引导粉丝网暴抑郁症博主。有位抑郁症博主被逼得拿出医院检测报告自证，他的粉丝还是没有停火", "@柯洁，你什么时候向被你污蔑造谣的申真谞、李轩豪道歉？什么时候给被你粉丝网暴开盒的於之莹和战鹰道歉？你不能自己受气了，就表现出天大的委屈，而别人因为你被网暴到抑郁症了，你就装死吧？（LG冠军被黑后）", "@柯洁赶紧找李轩豪的心理医生调节下，别被网暴到自杀了，那大家不得开心死（评论于2025.2.1，柯洁LG杯冠军被黑后）"], "anchors": ["抑郁症", "抑郁", "退微博", "退博", "偷拍", "自杀", "范蕴若", "矫揉造作", "玉玉", "跳楼"], "oneLiner": {"kind": "quick", "tag": "速查话术 12", "label": "退博因偷拍犯/亚运造谣", "text": "2020年退博是挚友范蕴若离世柯洁发文悼念却遭恶毒网暴！亚运会吐槽的是赛前集训餐，入住亚运村后公开镜头盛赞伙食非常好！剪掉一半时间线造谣，良心不会痛吗？", "src": "2020/2023主流媒体公开实录", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}, "moreLines": [{"kind": "appendix", "tag": "速查表 01", "label": "微博互关粉丝偷拍后自杀，退出微博导火索", "text": "公然篡改历史！2020.7退博真实导火索是挚友范蕴若抑郁离世，柯洁悲痛悼念却遭恶毒网暴；拿陌生互关个案泼脏水毫无底线。", "src": "新浪/野狐2020-7报道；@FHXY侦探事务所", "from": "《双栏对照版》附录 20 项速查表原文"}]}, {"id": "4.4", "dim": 4, "title": "私生活感情传闻（古灵益等）与清华大学“水学历镀金”", "ref": "文#104,147,149", "attackCore": "嘲讽其频繁换女友、翻炒古灵益前女友陈年八卦，并攻击其在清华大学“镀金水学历、只学了一股铜臭”。", "attackPoints": ["翻旧账称其感情史丰富、疑似介入古灵益与前未婚妻感情。", "攻击其特招进清华不爱学习、老师无语、纯属混学历。"], "verdict": "一边念清华一边稳坐中国等级分第一、拿世界冠军叫“水”，键盘侠您又拿过什么世界第一？", "rebuttals": [{"text": "私生活八卦毫无实锤、干涉过度：成年单身男青年正常恋爱既不违法也不违德；所谓古灵益陈年旧闻连爆料评论自己都留一句“一个巴掌拍不响”，毫无权威证据却被拿来反复当武器。", "src": "事实核查"}, {"text": "念清华期间照拿世冠与第一，硬核打脸“镀金”：柯洁以世界最年轻八冠王身份按正规政策特招入读清华，就读期间不仅正常完成学业，更稳居中国等级分第一、世冠国内冠拿到手软（反黑手册B站原话：“读着书的时候一直还是国内等级分第一，世冠国内冠都有，这叫摆烂堕落，其他棋手是什么？”）。", "src": "反黑手册B站原话"}], "keywords": ["清华", "学历", "镀金", "水学历", "读书", "大学", "老师", "铜臭", "女朋友", "女友", "古灵益", "杜雪雯", "恋情", "感情", "未婚妻", "聊骚", "换女友", "特招", "保送", "私生活", "谈恋爱"], "quotes": ["柯洁和一个职业五段还是六段，青梅竹马的女朋友。几天搞到一起去了，有那事吗？？？ 古灵益八段和他的（前)女友杜雪雯，当然了，这种事都是一个巴掌拍不响，不能全怪柯洁 杜当时是小古未婚妻。当时小古挂柯聊骚截图痛骂。", "在那镀金水的很，看不出他有一点喜欢学校的地方，老师也对他很无语。。。。。整个人不知道学了什么一股铜臭（指在清华读书）", "柯洁再和战鹰的事情上的确处理的很混蛋，很糟糕。但用轩工智能这桩事情来搅浑水是疯了。杨鼎新，古灵益，陈耀烨这些顶级九段就不说了，就连老看棋的人都明显能感受的到太多不合理的地方的！！！ 赛场监管加强后柯洁一冠难求甚至决赛都进不了，老看棋的人都明显能感受到太多不合理的地方的！！！ 为什么有屏蔽器后，柯圣再也拿不了冠军了，老棋迷很好奇"], "anchors": ["清华", "镀金", "学历", "古灵益", "女友", "杜雪雯"], "oneLiner": {"kind": "verdict", "tag": "犀利破局", "label": "一边念清华一边稳坐中国等级分第一、拿世界冠军叫“水”，键盘侠您又拿过什么世界第一？", "text": "一边念清华一边稳坐中国等级分第一、拿世界冠军叫“水”，键盘侠您又拿过什么世界第一？", "src": "事实核查；反黑手册B站原话", "from": "《双栏对照版》犀利破局原文"}, "moreLines": []}, {"id": "5.1", "dim": 5, "title": "阴阳《长津湖》/骂战狼、反对“为国争光”，LG杯重打爱国牌", "ref": "图#11｜文#32,62,109,110,118,166,171,189", "attackCore": "指控柯洁过往调侃爱国电影、反对“为国争光”提法、常骂“战狼”，到LG杯受挫又迅速吃“爱国饭”，立场功利摇摆。", "attackPoints": ["拿直播吐槽电影《长津湖》片段、央视访谈拒绝被道德绑架等言论，贴上“恨国党”“精韩”标签。", "讽刺其LG杯退赛后利用全网爱国情绪翻盘。"], "verdict": "拿着放大镜搞政治文字狱，用两段断章取义的切片去开除八冠王的国籍？", "rebuttals": [{"text": "拆穿商业影评与反绑架发言的恶意剪辑：对一部院线电影的剧情桥段发表个人观影评价，被恶意剪辑成“侮辱志愿军”；在访谈中表达下棋应回归竞技本身、不想被过度上价值绑架，被歪曲成“不爱国”。", "src": "公开语境核查"}, {"text": "八座世界冠军的实绩胜过一万句键盘爱国：柯洁17岁起披挂出征，多次在世界决赛和农心杯力挽狂澜，2020年世赛对韩国11胜0负，让国歌一次次响彻国际赛场。LG杯抗议黑哨本就是维护赛事公正与国家荣誉，反被骂“吃爱国饭”，黑子到底站在哪一边？", "src": "@_我女柯酱OwO_重生版_数据；官方实录"}], "keywords": ["长津湖", "志愿军", "战狼", "小粉红", "为国争光", "爱国", "恨国", "精韩", "媚外", "不爱国", "央视", "道德绑架", "吃爱国饭", "爱国饭", "国歌", "立场", "国籍", "政治"], "quotes": ["不喜欢柯洁、孙杨这种天才巨婴，当然，他们在自己领域的成就是我一辈子也赶不上一丁点的，对国家荣誉的贡献也是不可抹杀的，但这种性格和情商真的是硬伤。孙扬不恨国。柯洁上央视节目，表示过反对为国争光的提法。调侃志愿军如何评价？", "柯也中在业界的黑点也就造谣和棋品差，但是在其他领域的可都是大节奏吧，华为，女权啥的。柯看长津湖嘲讽志愿军烈士的视频己经被翻出来了……", "柯洁确实心智不是正常人，恨国恨党，媚外，看不起任何中低层人。做题曲心理，就是经典围棋做题曲。", "前几天抖音刷到他直播还以为这嗨粉转性了，现在也能吃上爱国饭了，现在看一点没变（指柯洁，LG冠军被黑后）"], "anchors": ["长津湖", "志愿军", "战狼", "爱国", "为国争光", "恨国"], "oneLiner": {"kind": "appendix", "tag": "速查表 11", "label": "阴阳长津湖、骂战狼，结果LG杯又打爱国牌", "text": "政治文字狱！商业影评与反上价值绑架被断章取义；柯洁八冠外战扛旗十年、2020对韩11-0，LG杯抗议黑哨本就是捍卫国家与棋手尊严。", "src": "公开语境核查；@_我女柯酱OwO_重生版_数据", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": []}, {"id": "5.2", "dim": 5, "title": "大赞韩国体育精神；四强三中一韩时支持韩国棋手夺冠", "ref": "图#12,16｜文#68,71,109,116,153,182,200", "attackCore": "翻出其早年与网友对线赞美韩国体育精神、兵圣杯半决赛看好韩国棋手夺冠，嘲讽其在LG杯遭遇“正宗韩国体育精神回旋镖”。", "attackPoints": ["拿其早年理性肯定韩国体育精神的微博，嘲讽LG杯被韩国裁判“上了一课”。", "把兵圣杯看好韩国女棋手夺冠扣上“吃里扒外”帽子。"], "verdict": "就事论事夸过对手一次，就活该被韩国裁判用黑哨暗算？究竟谁才是真“精韩”！", "rebuttals": [{"text": "就事论事与反对黑哨毫不矛盾：昔日客观肯定对手在特定领域的拼搏精神，与2025年坚决抵制韩国棋院用下作盘外招毁掉决赛，完全是两码事！连韩国棋院都公开致歉并废除恶规，黑子却替韩国黑哨叫好拍手，谁在精韩一目了然。", "src": "@FHXY侦探事务所反黑手册06"}, {"text": "棋力预测不是立场站队：职业棋手在女子世赛半决赛基于实力走势做出赛前预测，竟被上纲上线成“吃里扒外”，难不成以后解说外战只准闭眼猜中国全胜？", "src": "逻辑反驳"}], "keywords": ["韩国体育精神", "体育精神", "兵圣杯", "支持韩国", "韩国棋手", "精韩", "支持韩", "四强", "女子世赛", "预测", "国外月亮", "韩国人", "棒子", "大赞韩国", "体育精神回旋镖"], "quotes": ["以前兵圣杯女子世赛半决赛中韩对战时，柯发过微博支持韩国棋手。洁宝干出这种事我甚至不想去查一下真假，我潜意识里认为他干得出来", "一个嘲讽B站网友的柯洁，B站网友确实是最拥护柯洁的人。 柯洁认同韩国体育精神所以柯洁输给韩国人这有什么好奇怪的？ 柯洁奋而弃赛，输了还反咬韩国运动员没有体育精神。 是卞相壹没有韩国体育精神还是柯洁没有韩国体育精神？", "素质极其低下，只是他成绩盖过了他缺点罢了，战鹰的事只是一个导火索而已，引出来的就是柯洁的人品道德问题，纯纯是一个自负、双标、精韩、巨婴、以自我为中心的小人", "柯洁不喜欢战狼，所以棋协派给他一个不战狼的教练；柯洁不喜欢华为，所以华为停止了赞助围甲；柯洁曾大加赞赏韩国的体育精神，怒喷小粉红，所以韩国严格贯彻了自己的体育精神；柯洁喜欢开玩笑，所以战鹰和他开了个玩笑。"], "anchors": ["韩国体育精神", "体育精神", "兵圣杯", "支持韩国", "精韩"], "oneLiner": {"kind": "appendix", "tag": "速查表 12", "label": "怒杠网友，大赞韩国体育精神", "text": "逻辑滑坡！过去就事论事肯定体育精神，不等于活该被韩国裁判用黑哨暗算；韩国棋院自己都公开致歉废规，替黑哨拍手的才是真“精韩”。", "src": "@FHXY侦探事务所反黑手册06；逻辑反驳", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": [{"kind": "appendix", "tag": "速查表 16", "label": "四强三中一韩情况下公开支持韩国棋手夺冠", "text": "上纲上线！职业棋手基于实力走势做出赛前胜负预测纯属正常业务判断，硬扣“吃里扒外”属于极端饭圈思维。", "src": "@FHXY侦探事务所反黑手册06；逻辑反驳", "from": "《双栏对照版》附录 20 项速查表原文"}]}, {"id": "5.3", "dim": 5, "title": "造谣杭州亚运会伙食差拉肚子，真相是根本不在亚运村", "ref": "图#13｜文#109", "attackCore": "指控柯洁根本没住亚运村却造谣杭州亚运会伙食差导致拉肚子，被外网狂欢搬运抹黑中国办赛。", "attackPoints": ["称其凭空抹黑杭州亚运村餐饮质量、配合外网带节奏。"], "verdict": "把时间线剪断一半来造谣，是最卑劣的春秋笔法！", "rebuttals": [{"text": "完整时间线直接打脸：2023年9月亚运会开幕前，柯洁直播吐槽的是赛前集训期间（尚未入驻亚运村）的备战餐不合胃口；等到正式入住杭州亚运村开赛后，柯洁在多家主流媒体镜头前公开盛赞亚运村伙食“非常好、吃得很饱、每一天都很满意”，直接击碎了境外媒体的恶意炒作！黑子故意删掉后半段公开澄清，拿着前半段集训餐去定罪，究竟谁在配合外网造谣？", "src": "直播吧等主流媒体2023-9公开视频采访"}], "keywords": ["亚运会", "亚运", "伙食", "拉肚子", "食堂", "杭州", "亚运村", "集训", "餐饮", "伙食差", "外网", "亚运伙食", "备战餐"], "quotes": ["老朴五大世赛都擒过柯，把唠嗑打成大满败了都。柯洁对朴廷桓真是堪称大满孝。柯洁朴廷桓总荣誉差不多，柯洁8.5a冠，朴6a冠，朴还有7b冠还有3块亚运金牌。", "输小申的散装十番棋，简直是围棋赢棋大赏，有从头控到尾的，例如24农心杯，小申只赢1.5目，但柯洁胜率从没过50，有经典杀法刀把五的，亚运男团名场面，大龙被刀把五聚杀，有管子被逆转输半目的，有中后盘小申发力连续15布ai一选直接打爆柯洁的，有劣势柯洁搅局失败，越死越多的。总之只要你想看的输法，这里基本都有"], "anchors": ["亚运", "伙食", "拉肚子"], "oneLiner": {"kind": "appendix", "tag": "速查表 13", "label": "造谣亚运会伙食差拉肚子，真相是根本不在亚运村", "text": "掐头去尾！柯洁吐槽的是赛前集训备战餐，正式入住杭州亚运村后在主流媒体镜头前公开盛赞“伙食非常好、每天都很满意”。", "src": "直播吧等主流媒体2023-9公开视频采访", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": [{"kind": "quick", "tag": "速查话术 12", "label": "退博因偷拍犯/亚运造谣", "text": "2020年退博是挚友范蕴若离世柯洁发文悼念却遭恶毒网暴！亚运会吐槽的是赛前集训餐，入住亚运村后公开镜头盛赞伙食非常好！剪掉一半时间线造谣，良心不会痛吗？", "src": "2020/2023主流媒体公开实录", "from": "《逐条犀利回击手册》高频谣言速查话术库原文"}]}, {"id": "6.1", "dim": 6, "title": "指责“吸血”而非“反哺”围棋（对比战鹰与古力）", "ref": "文#30,66,67,75,82,124,159", "attackCore": "称柯洁只用围棋冠军背书变现、十年反哺不如战鹰一年，反而是蹭了战鹰破圈红利；对比古力巅峰和谐氛围，指责柯洁把中国围棋带入低谷。", "attackPoints": ["称战鹰带红众多棋手、讲棋代言，而柯洁除了连笑没带红任何人，还唱衰“围棋已死”。", "把中国围棋近年的成绩起伏与商业冷清全归咎于柯洁“品行带坏风气”。"], "verdict": "颠倒因果、忘恩负义的极致——先有柯洁的成绩与热度，才有了围棋的泼天流量！", "rebuttals": [{"text": "谁在给谁输血？数据说话：围棋本是极高门槛的小众项目（@_我女柯酱OwO_重生版_：没有柯洁，流量只会流向别的圈子，根本不会留在围棋界）。2015–2017年柯洁凭八冠与人机大战把围棋推上全民热搜、直接引来华为等赞助；哪怕到了2026年9月，柯洁上线《围棋入门课》系列单平台点赞破140万，持续把新观众领进门！", "src": "@FHXY侦探事务所反黑手册08；@_我女柯酱OwO_重生版_"}, {"text": "“讲他的棋不是对他有恩！”正如@FHXY侦探事务所犀利回击：“讲柯洁的棋是在蹭柯洁流量，不是在对柯洁有恩！”把主播和自媒体靠解析柯洁名局赚来的热度反过来包装成“对柯洁的恩情”，还要八冠王去感恩每一个靠他吃流量密码的人，主次倒置得可笑！", "src": "@FHXY侦探事务所2026-8-29/11-21"}, {"text": "拒绝把体制与时代问题甩锅个人：“你棋就是甩锅甩得自己都信了，没有赞助商是柯洁的错，没有冠军是柯洁的错，作弊质疑洗不尽还是柯洁的错。”把AI冲击、疫情网棋与体制分配不透明全扣给一个棋手，棋协和黑子真是完美合流！", "src": "@FHXY侦探事务所2026-12-11"}], "keywords": ["反哺", "吸血", "宣传围棋", "带火", "带红", "破圈", "围棋已死", "古力", "氛围", "乌烟瘴气", "低谷", "入门课", "讲棋", "引流", "围棋流量", "贡献", "领路人", "造血", "垫脚石", "背景板", "流量", "带新人", "行业"], "quotes": ["没有证据污蔑人是事实，跟棋力高低无关，只跟人品相关。赞助围棋就是用爱发电，当时签约5年赞助围棋还没有现在的舆论影响力，打造形象的话，赞助最多两三年够了。是柯杰先嘴臭，不过我理解，因为那时候不博点关注，围棋选手很难生存。最后是战鹰开启的围棋破圈效应，导致很多圈外人关注和喜欢围棋，准确来说，柯洁是吃到了战鹰引起的破圈效应红利。", "本来lg杯挺同情他的，直到战鹰道歉，才知道柯洁是多么在意自己的面子，只能说柯洁太懂流量了", "柯洁自食其果，现在破防了，况且战鹰确实没有嘲讽他，就那么玻璃心？自己最喜欢瞧不着这个瞧不起那个", "柯洁真的被流量迷了眼，忘记了如何再世为人，他是聪明天才但这世界上难道只有别人对不起他没有他对不起别人的时候吗？战鹰的事还能算是对方的错在先，但李和申呢？克服自己巨大的ego也是一门学问"], "anchors": ["反哺", "吸血", "战鹰", "古力", "围棋已死", "带红", "带火", "破圈", "垫脚石"], "oneLiner": {"kind": "verdict", "tag": "犀利破局", "label": "颠倒因果、忘恩负义的极致——先有柯洁的成绩与热度，才有了围棋的泼天流量！", "text": "颠倒因果、忘恩负义的极致——先有柯洁的成绩与热度，才有了围棋的泼天流量！", "src": "@FHXY侦探事务所反黑手册08；@_我女柯酱OwO_重生版_", "from": "《双栏对照版》犀利破局原文"}, "moreLines": []}, {"id": "6.2", "dim": 6, "title": "羡慕肖战粉圈、主动饭圈化、大粉控评与“岁月史书”", "ref": "图#17,18｜文#63,79,81,90,97,151,161,214–215", "attackCore": "揪住“羡慕肖战粉圈”一句，指控其刻意打造饭圈打手、手滑点赞当“不粘锅”，大粉（如@ResNmA）删帖控评并借LG杯搞“岁月史书”洗白。", "attackPoints": ["称柯洁主动迎合抽象粉与饭圈粉，放任不下棋的粉丝网暴国内外棋手。", "批判微博大粉删帖控评、抹除柯洁过往黑历史。"], "verdict": "把饭圈“造谣、做合订本、拉踩出征”脏活干得最溜的，恰恰是反柯洁的黑粉群体！", "rebuttals": [{"text": "编人设前先对一下事实：一个因运动员身份主动解散绝大多数粉丝群、公开拒收粉丝礼物、连商业活动一年都不超过两位数的现役棋手，被污蔑成“饭圈头子”？一句随口调侃“羡慕别人粉丝多”就能定罪，荒谬至极！", "src": "@FHXY侦探事务所反黑手册08"}, {"text": "粉丝辟谣是面对铺天盖地造谣的正当防卫：无论是制作辟谣手册还是搭建共享辟谣文档（@夜有星光若流苏_2026-12-21），全都是被“独占绝艺”“提前发积分”“自封九冠”等反复诈尸的谣言逼出来的正当防卫！只许黑子发37页造谣合订本，不许粉丝甩时间线澄清，一澄清就扣“岁月史书”帽子，霸道给谁看？", "src": "@夜有星光若流苏_；@FHXY侦探事务所"}], "keywords": ["肖战", "饭圈", "粉丝", "大粉", "控评", "岁月史书", "洗白", "粉头", "小柯爱", "洁厕灵", "结晶", "ResNmA", "删帖", "精选评论", "饭圈化", "粉丝群", "出征", "不粘锅", "粉圈", "饭圈化", "粉丝行为", "小粉红", "虾"], "quotes": ["现在还有小柯爱咬着李轩豪不放，可想而知当初舆论有多可怕。李轩豪作为去年国内第一人，拿了一世冠、国内双冠，在小柯爱眼里还是证明不了自己没有开狗，即便小柯爱没有任何证据。纵容粉丝造谣，自己躲在背后yygq，牢柯真是冰清玉洁捏，难怪牢柯羡慕肖战，小柯爱与虾有什么区别吗？", "小柯爱为什么缠着轩豪不放，就是因为对于妮可来讲，轩豪就是完美受害者，同国，为人低调，网上无发言，根本找不出任何的问题。一提到轩豪，小柯爱根本反驳不了，只有两种洗法，一是大家都干了，你怎么不去找其他人；二是咬死一定开狗，所以才能看到这么多可笑的洁厕灵", "并非柯洁把圈子搞成这样的，反而是粉丝把棋类运动饭圈化", "就这样小柯爱还在嘴硬李轩豪开狗，特别是那个小冰块，和r什么玩意"], "anchors": ["肖战", "饭圈", "岁月史书", "大粉", "控评", "精选评论", "小柯爱", "洁厕灵"], "oneLiner": {"kind": "appendix", "tag": "速查表 17", "label": "亲口说非常羡慕肖战的粉圈", "text": "断章取义！一句调侃“羡慕粉丝多”被当成搞饭圈铁证；事实是柯洁因运动员身份主动解散绝大多数粉丝群、公开拒收礼物，根本不割韭菜。", "src": "@FHXY侦探事务所反黑手册08；@夜有星光若流苏_", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": [{"kind": "appendix", "tag": "速查表 18", "label": "粉圈常年攻击李轩豪、古力、李世石、申真谞、丁浩等棋手", "text": "双标连坐！将互联网饭圈混战与个体网友言论全按给柯洁本人，却无视反柯黑粉常年炮制37页合订本、造谣网暴与外貌羞辱诅咒。", "src": "@FHXY侦探事务所反黑手册08；@夜有星光若流苏_", "from": "《双栏对照版》附录 20 项速查表原文"}]}, {"id": "6.3", "dim": 6, "title": "王楚钦式过度营销、割裂圈内外认知与“危害青少年”", "ref": "图#19｜文#72,78,141,166,174", "attackCore": "称柯洁营销力度媲美王楚钦，靠高智商清华棋圣人设洗脑圈外路人，甚至极端上纲称其“比黄赌毒对青少年危害还大”。", "attackPoints": ["称其“圈内真棋迷大多讨厌，圈外一大堆不明真相粉丝”，全靠洗脑营销。", "以大字报口吻指控其给青少年病毒式传播扭曲三观。"], "verdict": "几乎没有棋类本身大额商务的围棋棋手，拿什么钱请天价营销团队？", "rebuttals": [{"text": "热度全靠硬成绩打出来，不是买通稿买出来的：@FHXY侦探事务所（2026-12-23）直言，柯洁几乎没有棋类本身带来的常规大额商务，名气全靠八座世界冠军、68个月中国第一、人机大战名场面及2026王中王夺冠硬打出来。", "src": "@FHXY侦探事务所2026-12-23"}, {"text": "极端道德恐吓恰恰暴露攻击者理屈词穷：连“比黄赌毒危害还大”这种文革式大字报都能写出来，已经不是理性讨论，而是彻底丧失底线的情绪泄愤与恶意中伤。", "src": "逻辑反驳"}], "keywords": ["营销", "人设", "洗脑", "圈外", "路人", "青少年", "危害", "高智商", "富人", "完美", "假象", "通稿", "团队", "包装", "王楚钦", "饭圈顶流", "价值观", "三种价值观", "误导", "不明真相", "圈外粉丝"], "quotes": ["感谢制作。牢柯可以说是围棋届著名的youknowwho了，棋迷大都讨厌他，圈外却有一大堆不明真相的粉丝", "柯粉魅力时刻。28岁的柯洁是心智不成熟的小男孩。24岁的王楚钦，积分世界第一也是运气好 其实wcq也是围棋界柯洁，人品都差不多", "你柯早就是这种人，当时带着小团体网暴李轩豪这事儿就这么过去了，真不愧末代棋圣。 国内他不是最早享用ai的人么，末代棋圣和ai又不熟啦 不是早就不熟了？小柯爱早些年不就营销ai毁了柯洁 你说的对，但是AI使我道心破碎，围棋失去纯真滋味", "柯做过的烂事一箩筐。输棋后骂前辈女棋手仇丹云说“老女人，想揍她”，仅因她是这盘棋的解说员。央视直播比赛中形式不妙时对朴廷桓扔棋子用韩语骂阿西吧且悔棋。输棋后骂混双队友。多次莫须有造谣诬蔑同行作弊向对手泼脏水。也就圈子冷很多圈外人不知罢了，否则早名声扫地了。"], "anchors": ["营销", "王楚钦", "洗脑", "青少年", "人设", "圈外", "通稿"], "oneLiner": {"kind": "appendix", "tag": "速查表 19", "label": "营销媲美王楚钦，鼓吹GOAT/千古棋圣/末代棋圣/神之一手", "text": "实力抹黑！柯洁几乎无常规棋类大额商务，名气全靠中国最年轻8冠、68个月第一、连续40个月世界第一、2016AI量化三项核心第一、世赛300局及200胜历史唯一硬打出来。", "src": "@FHXY侦探事务所2026-12-23；逻辑反驳", "from": "《双栏对照版》附录 20 项速查表原文"}, "moreLines": []}, {"id": "7.1", "dim": 7, "title": "人格标签、“十大回旋镖”拼贴与外貌羞辱/诅咒", "ref": "文#47,86,91–93,112,119,155,188,200,209", "attackCore": "将全部争议升华为“天才巨婴”“极度双标”“有才无德”“媚上欺下”等定性，串联十大回旋镖，并使用大量黑称及外貌羞辱、诅咒自杀言论。", "attackPoints": ["通过对比前后言行构建所谓“十大回旋镖”合订本，彻底否定其人格。", "使用牢柯/妮可/捷豹/虚空酒罐王等黑称，部分评论甚至攻击长相（“雄狮少年/唐氏”）或诅咒自杀。"], "verdict": "扒开37页合订本的画皮，底层只有三板斧：造谣前置、剪辑断层、双重标准！", "rebuttals": [{"text": "戳破假前提，“十大回旋镖”当场碎成一地渣：把“华为早到期不续约”造谣成“骂走华为”再拼贴小鹏；把“绝艺全队公用”造谣成“独占绝艺”再拼贴说AI无聊；把“官方不认LG黑哨”造谣成“输不起”再拼贴夸韩国体育精神；把“棋协拒十番棋”造谣成“怂了”再拼贴连败——只要还原真实前置条件，所谓回旋镖全部不攻自破！", "src": "全维度时间线交叉核验"}, {"text": "一边搞外貌羞辱和自杀诅咒，一边教八冠王做人？棋手也是活生生的人，17岁登顶世界、置身高压舆论场十余年，言行偶有锋芒本属常态，有错删帖翻篇继续拿成绩说话。反观黑子，连“雄狮少年/唐氏/鞋拔子脸”的外貌羞辱和“别被网暴到自杀那大家不得开心死”的反人类诅咒（原文档#86,#92,#93,#119）都写得出口，还有脸站在道德制高点教人“厚道”？", "src": "原文档#86,#92,#93,#119反证"}], "keywords": ["巨婴", "双标", "有才无德", "无德", "人品", "德不配位", "媚上欺下", "回旋镖", "合订本", "黑称", "外貌", "长相", "唐氏", "雄狮少年", "鞋拔子", "诅咒", "去死", "心理年龄", "恶毒", "精致利己", "高攻低防", "烂人", "出生", "cs", "没情商", "低情商", "人品不行", "做人", "厚道", "下头"], "quotes": ["素质极其低下，只是他成绩盖过了他缺点罢了，战鹰的事只是一个导火索而已，引出来的就是柯洁的人品道德问题，纯纯是一个自负、双标、精韩、巨婴、以自我为中心的小人", "李轩豪长得像正常人，柯洁长得像唐氏。只看长相李轩豪都能甩尼克十条街", "柯洁纯巨婴，裁判场下被俞斌拉着提异议，解决完俞斌异议才下场罚的他，他凭什么说裁判下场时间是针对他！某人可不是巨婴，最近这次谁知是不是想趁大顺风优势引导网暴鹰子，让鹰子塌房，这样棋圈就只有他一个流量了？结果回旋镖太多翻车", "一边痛骂韩国裁判“双标”，一边对柯洁两次违规视而不见——原来“爱国”就是可以凌驾规则，把职业棋手的低级失误美化成“民族气节”； 一边吹捧柯洁“对抗黑幕”，一边怒喷中国围棋协会“不够跪舔”——原来“支持本土选手”的标准不是尊重事实，而是无条件给巨婴擦屁股； 一边痛心疾首“中国围棋没落”，一边将性别歧视、网暴素人奉为“真性情”——原来他们爱的不是围棋，而是一个厌女、双标、输了就撒泼的“抽象偶像”。"], "anchors": ["巨婴", "双标", "有才无德", "回旋镖", "合订本", "唐氏", "雄狮少年", "鞋拔", "长相", "恶毒", "cs", "高攻低防", "没情商", "低情商", "相由心生"], "oneLiner": {"kind": "verdict", "tag": "犀利破局", "label": "扒开37页合订本的画皮，底层只有三板斧：造谣前置、剪辑断层、双重标准！", "text": "扒开37页合订本的画皮，底层只有三板斧：造谣前置、剪辑断层、双重标准！", "src": "全维度时间线交叉核验；原文档#86,#92,#93,#119反证", "from": "《双栏对照版》犀利破局原文"}, "moreLines": []}], "booms": [{"n": "1", "attack": "骂华为47万问界是智商税致撤资→转头代言35/37万小鹏被何小鹏调侃", "truth": "前置造谣！华为因人机大战签5年且早明示不续约；赞助给协会且十万个人奖反变手机平板；2025.1柯洁刚合作荣耀；普通人吐槽车价高与商业代言互不冲突。", "src": "@夜有星光若流苏_；@FHXY侦探事务所；@國際象形文字"}, {"n": "2", "attack": "早年怒杠网友大赞韩国体育精神→LG杯遭韩国裁判与卞相壹盘外招判负", "truth": "偷换概念！过去就事论事肯定体育精神，绝不等于活该被黑哨暗算。中国棋协声明不接受第三局、韩国棋院致歉并紧急废规，替黑哨叫好的黑子才是真“精韩”。", "src": "@FHXY侦探事务所反黑手册06"}, {"n": "3", "attack": "此前称“规则就是规则”→LG杯自身多次犯规却不服判罚退赛", "truth": "刻意隐瞒决胜局真相！决胜局裁判故意在卞相壹长考时中断比赛白给对手加时，中国围棋协会官方定性“中断时机不当、过度干扰”，这不是守规则，是选择性执法！", "src": "中国棋协2025-1-23官方声明"}, {"n": "4", "attack": "曾说“摆弄棋子噪声干扰对手”→多次摔棋子、扔棋子爆粗口", "truth": "双标放大！高压决胜局情绪外露在中日韩名宿（含李世石拒握手、要求重下）中屡见不鲜；台下真实人品有2026棋圣战一线人员《细微处见人品真章》作证。", "src": "@國際象形文字；@夜有星光若流苏_"}, {"n": "5", "attack": "阴阳李轩豪作弊、春兰杯挺卞相壹→LG杯反遭卞相壹举手举报失冠", "truth": "篡改主谋与现状！质疑李轩豪最早由伊凌涛、唐韦星、杨鼎新等多位国手掀起（18+截图为证）；2026.7.28王中王柯洁胜李轩豪后两人镜头前谈笑复盘早已翻篇。", "src": "@FHXY侦探事务所；新浪体育2026-08"}, {"n": "6", "attack": "阴阳申真谞去厕所开AI→申发十番棋战书不敢接且惨遭十连败", "truth": "公然造谣！柯洁直播早已辟谣未指责对方作弊，并霸气应战“10:0也下、输了不要一分奖金”；十番棋系中国棋协因亚运会备战与疫情日程正式拒绝。", "src": "2022公开媒体报道"}, {"n": "7", "attack": "早年独占绝艺AI账号夺冠→AI普及后反称“AI毁了围棋”", "truth": "时间线全错！绝艺2016.4立项、2018.4全队公用，柯洁8冠里5冠在2018.4前所夺，AI普及后胜率反从80.8%暴跌至61.9%；2017电圣战就已说AI无聊。", "src": "@_我女柯酱OwO_重生版_；@國際象形文字；@Das_Spiel_"}, {"n": "8", "attack": "平时骂战狼、阴阳《长津湖》→LG杯后打爱国牌吃流量红利", "truth": "文字狱扣帽！商业影评与反道德绑架发言被断章取义；柯洁八座世冠、2020对韩11-0实绩扛旗十年，LG杯抗议黑哨本就是维护国家与棋手尊严。", "src": "@_我女柯酱OwO_重生版_；公开实录"}, {"n": "9", "attack": "平时常拿战鹰“2-16”开玩笑→战鹰开一句玩笑即翻脸怼人翻车", "truth": "倒打一耙！“2-16”系战鹰自述故事并由其粉丝刷屏逼柯洁锐评；柯洁曾给其抬咖、退B站后仍推工作；反倒是战鹰方传出“无女棋手愿下棋”“有才无德”，2025.12.9更闹出赛场骚扰事件！", "src": "@夜有星光若流苏_；@FHXY侦探事务所"}, {"n": "10", "attack": "嘲讽奚梦瑶、反女权、骂日本棋院与金明训→恭维何猷君、同车杨笠、负一力辽/金明训", "truth": "混为一谈！综艺职场保持基本礼貌叫职业体面；至于金明训，中国主力中丁浩2-2、李轩豪1-3、范廷钰1-3，唯有柯洁3-0碾压，单场超时也能吹成被克制？", "src": "@Das_Spiel_转发战绩统计"}], "appendix": [{"n": "1", "attack": "微博互关粉丝偷拍后自杀，退出微博导火索", "truth": "公然篡改历史！2020.7退博真实导火索是挚友范蕴若抑郁离世，柯洁悲痛悼念却遭恶毒网暴；拿陌生互关个案泼脏水毫无底线。", "detail": "4.3"}, {"n": "2", "attack": "嘲笑B站用户没钱，被甩证据后偷偷删评退B站", "truth": "断章取义！2023底车圈白热化骂战期，柯洁感慨47万车贵遭大批跨界水军围攻，限制恶意留言、停发动态属面对网暴的理性止损。", "detail": "3.3"}, {"n": "3", "attack": "多次阴阳嘲讽围棋赞助商华为，端起碗骂娘致撤资", "truth": "三重打脸！华为因柯洁人机大战签5年早明示不续约；赞助归协会且十万大奖变手机平板；2025.1柯洁刚接荣耀合作，撤资锅系棋协软弱。", "detail": "3.1"}, {"n": "4", "attack": "骂完华为转头跪舔小鹏，被何小鹏当众戏耍", "truth": "强行曲解！普通人吐槽47万车贵与按市场规则接35万级商单互不冲突，活动现场老板开玩笑活跃气氛被恶意炒作成“当众戏耍”。", "detail": "3.2"}, {"n": "5", "attack": "谄媚雷总“能指导我一盘棋吗”，毫无棋士之风", "truth": "吹毛求疵！围棋冠军对跨界企业家客气一句属中国式谦辞，且2025.5雷军热搜本质是柯洁名人效应被车企水军当了营销工具人。", "detail": "3.2"}, {"n": "6", "attack": "骂完奚梦瑶，转头对何猷君毕恭毕敬笑脸相迎", "truth": "双标绑架！早年吐槽娱乐热搜与后来商业活动对同行嘉宾保持职场礼貌并不冲突，不掀桌子骂“媚上”，真怼人又骂“巨婴”。", "detail": "3.2"}, {"n": "7", "attack": "打完拳就和杨笠美美坐一车", "truth": "混淆私见与工作！综艺录制同场保持基本合作体面是成年人职业素养，强行拼贴成“毫无原则”纯属为了黑而黑。", "detail": "3.2"}, {"n": "8", "attack": "阴阳李轩豪作弊、煽动网暴、春兰杯支持卞相壹致其抑郁", "truth": "移花接木！始发者为伊凌涛、唐韦星、杨鼎新等多位国手（18+截图为证），连笑早澄清点赞为误操作；2026.7.28柯李赛后镜头前谈笑复盘早翻篇。", "detail": "2.1"}, {"n": "9", "attack": "下不过申真谞造谣对面开狗，申怒发十番棋战书", "truth": "赤裸造谣！柯洁直播早辟谣未指责对方作弊，并霸气应战“10:0也下、不要奖金”；十番棋告吹系中国棋协因亚运备战与疫情日程拒赛。", "detail": "2.2"}, {"n": "10", "attack": "后续被申真谞花式十擒，申一儿竞争者", "truth": "田忌赛马！避谈柯洁2019–2020两度世赛2:0零封申、避谈2020三星杯柯洁断线不公，十连胜后申总战绩仅领先四盘，且野榜对韩国本就虚高。", "detail": "1.2"}, {"n": "11", "attack": "阴阳长津湖、骂战狼，结果LG杯又打爱国牌", "truth": "政治文字狱！商业影评与反上价值绑架被断章取义；柯洁八冠外战扛旗十年、2020对韩11-0，LG杯抗议黑哨本就是捍卫国家与棋手尊严。", "detail": "5.1"}, {"n": "12", "attack": "怒杠网友，大赞韩国体育精神", "truth": "逻辑滑坡！过去就事论事肯定体育精神，不等于活该被韩国裁判用黑哨暗算；韩国棋院自己都公开致歉废规，替黑哨拍手的才是真“精韩”。", "detail": "5.2"}, {"n": "13", "attack": "造谣亚运会伙食差拉肚子，真相是根本不在亚运村", "truth": "掐头去尾！柯洁吐槽的是赛前集训备战餐，正式入住杭州亚运村后在主流媒体镜头前公开盛赞“伙食非常好、每天都很满意”。", "detail": "5.3"}, {"n": "14", "attack": "混双自己失误甩锅於之莹，粉丝网暴小於", "truth": "责任转嫁！混双赛序盘错位属特殊规则配合失误，经无良直播间与乐子人煽动放大（@晚春____长文详述），将陌生网友口水战连坐运动员毫无道理。", "detail": "2.3"}, {"n": "15", "attack": "对女棋手崔精开黄腔", "truth": "栽赃剪辑！“美人计”系崔精本人自嘲原话，柯洁仅原话转述（@國際象形文字澄清）；所谓小号造黄谣全凭踩组糊图脑补。", "detail": "4.2"}, {"n": "16", "attack": "四强三中一韩情况下公开支持韩国棋手夺冠", "truth": "上纲上线！职业棋手基于实力走势做出赛前胜负预测纯属正常业务判断，硬扣“吃里扒外”属于极端饭圈思维。", "detail": "5.2"}, {"n": "17", "attack": "亲口说非常羡慕肖战的粉圈", "truth": "断章取义！一句调侃“羡慕粉丝多”被当成搞饭圈铁证；事实是柯洁因运动员身份主动解散绝大多数粉丝群、公开拒收礼物，根本不割韭菜。", "detail": "6.2"}, {"n": "18", "attack": "粉圈常年攻击李轩豪、古力、李世石、申真谞、丁浩等棋手", "truth": "双标连坐！将互联网饭圈混战与个体网友言论全按给柯洁本人，却无视反柯黑粉常年炮制37页合订本、造谣网暴与外貌羞辱诅咒。", "detail": "2.5/6.2"}, {"n": "19", "attack": "营销媲美王楚钦，鼓吹GOAT/千古棋圣/末代棋圣/神之一手", "truth": "实力抹黑！柯洁几乎无常规棋类大额商务，名气全靠中国最年轻8冠、68个月第一、连续40个月世界第一、2016AI量化三项核心第一、世赛300局及200胜历史唯一硬打出来。", "detail": "1.1/6.3"}, {"n": "20", "attack": "多次摔棋子、爆粗口，棋品堪忧", "truth": "双标放大！高压决胜局情绪外露在顶级胜负师（含李世石拒握手重下）中屡见不鲜；2026棋圣战工作人员《细微处见人品真章》实证其台下谦逊有礼。", "detail": "4.1"}], "quick": [{"q": "独占绝艺/吃AI红利", "a": "绝艺2016.4才立项、2018.4就全队公用，柯洁8冠里5个在2018.4前拿的，AI普及次年他胜率反从80.8%跌到61.9%。红利吃在哪了？吃在骤降的胜率里？", "src": "@FHXY侦探事务所；@國際象形文字"}, {"q": "谢科说柯洁独占", "a": "原节目连韩国主持人都说没听说过，谢科抱怨是因为疫情在杭州回不去北京机房！拿一句跨语言转述当铁证，怎么杨鼎新陈耀烨实名发言就不算证据了？", "src": "反黑手册01；@FHXY侦探事务所"}, {"q": "被国家队除名/特权", "a": "没签《入队协议》不等于被除名！不签协议连种子名额都没有，春兰杯资格靠马氏积分硬挣，15个月拒了4张外卡全让给别人——全世界哪条规矩把拒外卡叫特权？", "src": "反黑手册04/05；@Das_Spiel_"}, {"q": "摆烂退役/没成绩", "a": "2026年柯洁仅下7盘正式赛即5胜2负、王中王四连胜夺冠、春兰杯八强，年度公开奖金仍达¥746,723（第12名），直接高于密集参赛的廖元赫、李轩豪、杨鼎新！这叫摆烂退役？", "src": "反黑手册02/05；@纵横自由_2026奖金榜"}, {"q": "LG杯输不起/自封九冠", "a": "三番棋一局没赢的叫冠军，抗议黑哨的叫输不起？中国围棋协会“不接受第三局”的声明、韩国棋院致歉并取消“犯规判负”的新闻还挂在网上，装瞎呢？", "src": "反黑手册06；官方声明"}, {"q": "提前发LG亚军积分", "a": "造谣前先看看11月预选名单：廖元赫等级分不够却排预选首位，直接证伪“提前发积分保底”！马氏积分记的可是0分，靠嘴编规则有意思吗？", "src": "@_我女柯酱OwO_重生版_；@晚春____"}, {"q": "李轩豪作弊门幕后黑手", "a": "最早提“厕所门”的是伊凌涛，狂发嘲讽的是唐韦星小号，约战朋友圈的是杨鼎新，连笑早解释点赞是误操作！2026.7.28柯李赛后镜头前谈笑复盘，看客别替人记仇了！", "src": "@FHXY侦探事务所18+截图；新浪体育"}, {"q": "不敢接申真谞十番棋", "a": "2022年柯洁直播明说了“10:0也下、输了不要一分钱奖金”，是中国棋协因亚运会备战和疫情日程拒绝了韩方提案！把官方日程甩锅给棋手“怂了”，脸呢？", "src": "2022公开媒体报道"}, {"q": "骂走华为赞助商", "a": "华为因柯洁人机大战热度签5年且早明示不续约；赞助给协会且十万个人大奖反变手机平板；2025.1柯洁还刚接了荣耀合作。把棋协软弱丢赞助的锅扣柯洁头上，真会卸磨杀驴！", "src": "@夜有星光若流苏_；@FHXY侦探事务所"}, {"q": "战鹰事件恩将仇报", "a": "299拜年柯洁给战鹰抬咖、退B站后仍推工作；反倒是“无女棋手愿下棋”“有才无德”出自战鹰直播间，2025.12.9围甲现场还有自称其直播间人员骚扰柯洁！谁在恩将仇报？", "src": "@夜有星光若流苏_；@FHXY侦探事务所"}, {"q": "崔精“美人计”开黄腔", "a": "“美人计”是崔精本人调侃自己的原话，柯洁只是原话转述！把女棋手自己的玩笑砍掉前文栽赃给柯洁造黄谣，断章取义玩出花了。", "src": "@國際象形文字2026-12-11"}, {"q": "退博因偷拍犯/亚运造谣", "a": "2020年退博是挚友范蕴若离世柯洁发文悼念却遭恶毒网暴！亚运会吐槽的是赛前集训餐，入住亚运村后公开镜头盛赞伙食非常好！剪掉一半时间线造谣，良心不会痛吗？", "src": "2020/2023主流媒体公开实录"}], "rawCount": 216};
+</script>
+<script>
+(function(){
+'use strict';
+const DATA = window.KJ_DATA;
+const TOPICS = DATA.topics;
+const DIMS = DATA.dims;
+
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+
+/* ---------------- helpers ---------------- */
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+let toastTimer = null;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+async function copyText(text, okMsg){
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+    } else { throw new Error('fallback'); }
+  }catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{ document.execCommand('copy'); }catch(_){}
+    ta.remove();
+  }
+  toast(okMsg || '已复制到剪贴板');
+}
+function dimName(n){ return (DIMS[n] && DIMS[n].name) || ''; }
+function dimTag(n){ return (DIMS[n] && DIMS[n].tag) || ''; }
+function topicById(id){ return TOPICS.find(t => t.id === id); }
+
+/* ---------------- normalisation ---------------- */
+const ALIAS = [
+  ['虚空酒罐王','柯洁'],['拔罐王','柯洁'],['酒罐王','柯洁'],['牢柯','柯洁'],['妮柯','柯洁'],['妮可','柯洁'],
+  ['捷豹','柯洁'],['蜗壳','柯洁'],['柯圣','柯洁'],['柯比','柯洁'],['柯老八','柯洁'],['唠嗑','柯洁'],['可圣','柯洁'],
+  ['申工智能','申真谞'],['小申','申真谞'],['申皇','申真谞'],['申真婿','申真谞'],
+  ['轩工智能','李轩豪'],['轩工','李轩豪'],['轩豪','李轩豪'],
+  ['鹰子','战鹰'],['鹰酱','战鹰'],['卡子','卞相壹'],['大卞','卞相壹'],['大申','申旻埈'],['辽神','一力辽'],
+  ['老朴','朴廷桓'],['许仙','许皓鋐'],['大李','李昌镐'],['小李','李世石'],['华子','华为'],['雷总','雷军'],['何总','何猷君'],
+  ['b友','B站'],['b小将','B站'],['bu','B站'],['小柯爱','粉丝'],['洁厕灵','粉丝'],['结晶粉','粉丝'],['柯粉','粉丝']
+];
+function normalize(str){
+  let s = String(str || '').toLowerCase();
+  ALIAS.forEach(([a,b]) => { s = s.split(a.toLowerCase()).join(b.toLowerCase()); });
+  return s;
+}
+const PUNC = /[\s，。！？、；：""''（）()《》【】\[\]{}<>·\.\,\!\?\;\:\~\-\_—…\/\\|@#\$%\^&\*\+=\n\r\t]/g;
+
+/* ---------------- TF-IDF engine ---------------- */
+function tokens(str){
+  const out = [];
+  const clean = String(str).toLowerCase().replace(/[^\u4e00-\u9fa5a-z0-9]+/g, ' ').trim();
+  if(!clean) return out;
+  clean.split(' ').forEach(seg => {
+    if(!seg) return;
+    if(/^[a-z0-9]+$/.test(seg)){ if(seg.length > 1) out.push(seg); return; }
+    if(seg.length === 1){ out.push(seg); return; }
+    for(let i = 0; i < seg.length - 1; i++) out.push(seg.slice(i, i + 2));
+  });
+  return out;
+}
+const N = TOPICS.length;
+const dfMap = new Map();
+const docVecs = TOPICS.map(t => {
+  const doc = [t.title, t.attackCore, (t.attackPoints || []).join(' '), (t.keywords || []).join(' '), t.oneLiner ? t.oneLiner.label + ' ' + t.oneLiner.text : ''].join(' ');
+  const tf = new Map();
+  tokens(doc).forEach(tk => tf.set(tk, (tf.get(tk) || 0) + 1));
+  tf.forEach((_, tk) => dfMap.set(tk, (dfMap.get(tk) || 0) + 1));
+  return tf;
+});
+function idfOf(tk){ return Math.log((N + 1) / ((dfMap.get(tk) || 0) + 1)) + 1; }
+function toVec(tf){
+  const vec = new Map(); let norm = 0;
+  tf.forEach((v, tk) => {
+    const w = (1 + Math.log(v)) * idfOf(tk);
+    vec.set(tk, w); norm += w * w;
+  });
+  norm = Math.sqrt(norm) || 1;
+  vec.forEach((v, tk) => vec.set(tk, v / norm));
+  return vec;
+}
+const DOC_VECS = docVecs.map(toVec);
+function cosine(qtf, dv){
+  const qv = toVec(qtf); let s = 0;
+  qv.forEach((v, tk) => { const x = dv.get(tk); if(x) s += v * x; });
+  return s;
+}
+
+/* ---------------- per-topic keyword prep ---------------- */
+const PREP = TOPICS.map(t => ({
+  t,
+  kws: (t.keywords || []).map(k => k.toLowerCase()),
+  anchors: (t.anchors || []).map(k => k.toLowerCase())
+}));
+
+function scoreAll(rawQuery){
+  const q = normalize(rawQuery);
+  const qtf = new Map();
+  tokens(q).forEach(tk => qtf.set(tk, (qtf.get(tk) || 0) + 1));
+  const results = PREP.map((p, idx) => {
+    let kw = 0;
+    p.kws.forEach(k => {
+      if(!k) return;
+      let c = 0, from = 0, pos;
+      while((pos = q.indexOf(k, from)) !== -1 && c < 2){ c++; from = pos + k.length; }
+      if(c > 0){
+        let w = 3 + Math.min(k.length, 5);
+        if(p.anchors.indexOf(k) !== -1) w += 2.5;
+        kw += w * c * (c === 1 ? 1 : 0.6);
+      }
+    });
+    let ah = 0;
+    p.anchors.forEach(a => { if(q.indexOf(a) !== -1) ah++; });
+    kw += Math.min(3, ah) * 2.2;
+    const cos = cosine(qtf, DOC_VECS[idx]);
+    let total = q.length <= 3 ? kw + cos * 8 : kw + cos * 28;
+    if(q.length > 120) total *= 0.94; // long pasted paragraphs: mild damping so specific hits dominate
+    return { t: p.t, score: total, kw: kw, cos: cos };
+  });
+  results.sort((a, b) => b.score - a.score);
+  return results;
+}
+
+/* ---------------- rendering: topic sheet ---------------- */
+function splitLead(text){
+  const i = text.indexOf('：');
+  if(i > 0 && i <= 26) return '<strong class="rb-lead">' + esc(text.slice(0, i + 1)) + '</strong>' + esc(text.slice(i + 1));
+  return esc(text);
+}
+function collectSources(t){
+  const set = [];
+  (t.rebuttals || []).forEach(r => {
+    (r.src || '').split(/[；;]/).map(s => s.trim()).filter(Boolean).forEach(s => { if(set.indexOf(s) === -1) set.push(s); });
+  });
+  if(t.oneLiner && t.oneLiner.src){
+    t.oneLiner.src.split(/[；;]/).map(s => s.trim()).filter(Boolean).forEach(s => { if(set.indexOf(s) === -1) set.push(s); });
+  }
+  return set;
+}
+function moreHTML(t){
+  const more = t.moreLines || [];
+  if(!more.length) return '';
+  return '<section class="blk blk-more">' +
+    '<h3><span class="k">更多原文话术</span><em>照录文档，可直接复制</em></h3>' +
+    '<div class="more-list">' +
+      more.map((m, i) =>
+        '<div class="more-item">' +
+          '<div class="more-meta"><span class="more-tag">' + esc(m.tag || '原文') + '</span><span class="more-from">' + esc(m.from || '') + '</span>' +
+          '<button class="more-copy" data-copy-more="' + esc(t.id) + ':' + i + '">复制</button></div>' +
+          '<p>' + esc(m.text) + '</p>' +
+          (m.src ? '<div class="more-src">核查信源 / ' + esc(m.src) + '</div>' : '') +
+        '</div>').join('') +
+    '</div>' +
+  '</section>';
+}
+function sheetHTML(t, opts){
+  opts = opts || {};
+  const d = t.dim;
+  const srcs = collectSources(t);
+  const quotes = t.quotes || [];
+  const confHTML = (typeof opts.conf === 'number')
+    ? '<div class="conf"><div class="conf-meter"><i style="width:' + opts.conf + '%"></i></div><b>匹配度 ' + opts.conf + '%</b></div>' : '';
+  const noticeHTML = opts.notice
+    ? '<div class="notice"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><span>' + esc(opts.notice) + '</span></div>' : '';
+
+  const alts = opts.alts || [];
+  const altHTML = alts.length ? (
+    '<div class="side-block">' +
+      '<div class="side-title">还可能是在说</div>' +
+      '<div class="alt-list">' +
+        alts.map(a => '<button class="alt-item" data-open-topic="' + esc(a.t.id) + '"><b>' + esc(a.t.id) + '</b><span>' + esc(a.t.title) + '</span></button>').join('') +
+      '</div>' +
+    '</div>'
+  ) : '';
+
+  return '' +
+  '<article class="sheet">' +
+    '<div class="sheet-head">' +
+      '<div class="sheet-meta">' +
+        '<span class="badge badge-id">议题 ' + esc(t.id) + '</span>' +
+        '<span class="badge badge-dim">维度' + esc(dimTag(d)) + ' · ' + esc(dimName(d)) + '</span>' +
+        (opts.mode === 'modal' ? '<span class="badge badge-soft">知识库</span>' : '') +
+        confHTML +
+      '</div>' +
+      '<h2>' + esc(t.title) + '</h2>' +
+      '<div class="sheet-ref">原始索引 / ' + esc(t.ref || '—') + '</div>' +
+      noticeHTML +
+    '</div>' +
+    '<div class="sheet-grid">' +
+      '<div class="sheet-main">' +
+        '<section class="blk blk-attack">' +
+          '<h3><span class="k">对方在攻什么</span></h3>' +
+          '<p class="attack-core">' + esc(t.attackCore) + '</p>' +
+          '<ul>' + (t.attackPoints || []).map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' +
+        '</section>' +
+        '<section class="blk-verdict">' +
+          '<span class="vtag">一句话定性</span>' +
+          '<p class="verdict">' + esc(t.verdict) + '</p>' +
+        '</section>' +
+        (moreHTML(t)) +
+        '<section class="blk">' +
+          '<h3><span class="k">逐条回击</span><em>' + (t.rebuttals || []).length + ' 条事实核查</em></h3>' +
+          '<ol class="rebuttals">' +
+            (t.rebuttals || []).map(r => '<li><div class="rb-text">' + splitLead(r.text) + '</div>' + (r.src ? '<div class="rb-src">' + esc(r.src) + '</div>' : '') + '</li>').join('') +
+          '</ol>' +
+        '</section>' +
+        '<section class="blk">' +
+          '<h3><span class="k">参考论据 · 信源索引</span><em>' + srcs.length + ' 项</em></h3>' +
+          '<div class="src-chips">' + srcs.map(s => '<span class="src-chip' + (s.indexOf('@') === 0 ? ' at' : '') + '">' + esc(s) + '</span>').join('') + '</div>' +
+          '<p class="footnote">信源照录自原始整理材料（反黑手册 / 微博数据博主 / 官方声明与公开报道）；对外引用前，建议先核对原始链接或报道原文。</p>' +
+        '</section>' +
+        (quotes.length ? (
+        '<section class="blk">' +
+          '<h3><span class="k">对方原话样本</span><em>来自《原话汇总》</em></h3>' +
+          '<ul class="quotes">' + quotes.map(q => '<li class="' + (q.length < 96 ? 'short' : '') + '"><span class="qtext">' + esc(q) + '</span></li>').join('') + '</ul>' +
+        '</section>') : '') +
+      '</div>' +
+      '<aside class="sheet-side">' +
+        '<div class="side-meta-wrap">' +
+          '<div class="oneliner">' +
+            '<div class="oneliner-head"><span>一句话硬刚 · 原文</span><button class="copy-mini" data-copy-one="' + esc(t.id) + '"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>复制</button></div>' +
+            '<div class="oneliner-kicker"><em>原文出处</em>' + esc(t.oneLiner && t.oneLiner.from ? t.oneLiner.from : '') + '</div>' +
+            '<p>' + esc(t.oneLiner ? t.oneLiner.text : '') + '</p>' +
+            '<div class="oneliner-src">' + (t.oneLiner && t.oneLiner.src ? '<b>核查信源</b> ' + esc(t.oneLiner.src) : '') + '</div>' +
+          '</div>' +
+          '<button class="btn-block confirm-btn" data-copy-full="' + esc(t.id) + '">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>' +
+            '复制完整回击（含论据）' +
+          '</button>' +
+        '</div>' +
+        altHTML +
+        (opts.query ? '<div class="query-echo"><b>检索原文</b>「' + esc(opts.query) + '」</div>' : '') +
+        (opts.mode === 'modal' ? '' : '<div class="side-note">提示：先甩“一句话定性”占住场面；对方追问证据，再发“完整回击”逐条对应。论据后的信源就是你要的出处。</div>') +
+      '</aside>' +
+    '</div>' +
+  '</article>';
+}
+
+function fullReplyText(t){
+  const lines = [];
+  lines.push('【一句话定性】' + t.verdict);
+  lines.push('');
+  lines.push('【事实回击】');
+  (t.rebuttals || []).forEach((r, i) => {
+    lines.push((i + 1) + '. ' + r.text + (r.src ? '（信源：' + r.src + '）' : ''));
+  });
+  lines.push('');
+  lines.push('【一句话硬刚】' + (t.oneLiner ? t.oneLiner.text : ''));
+  if(t.oneLiner && t.oneLiner.src) lines.push('（信源：' + t.oneLiner.src + '）');
+  (t.moreLines || []).forEach((m, i) => {
+    lines.push('');
+    lines.push('【备用话术 ' + (i + 1) + '】' + m.text);
+    if(m.src) lines.push('（信源：' + m.src + '）');
+  });
+  return lines.join('\n');
+}
+
+/* ---------------- sample chips ---------------- */
+const SAMPLES = [
+  {label: '独占绝艺吃AI红利', q: '柯洁2016年就独占绝艺吃AI红利，别人连账号都没有，现在还好意思说AI毁了围棋？'},
+  {label: '骂走华为赞助商', q: '一边拿着华为赞助的奖金，一边阴阳华为问界是智商税，把最大赞助商气走了，这不是端起碗骂娘吗？'},
+  {label: '李轩豪作弊门', q: '李轩豪开狗事件柯洁就是幕后黑手，2021年就阴阳人家作弊，把人逼到看心理医生，事后装死不敢道歉。'},
+  {label: '不敢接十番棋', q: '造谣申真谞作弊，人家约十番棋他屁都不敢放一个，被小申十连败真是申一儿。'},
+  {label: 'LG杯输不起', q: 'LG杯两轮四犯不守规则，局势不利就闹事退赛，还在微博自封九冠王，永不脱鞋。'},
+  {label: '战鹰事件恩将仇报', q: '平时拿战鹰2-16开玩笑，人家配合打圆场，LG杯后一句玩笑都开不起，翻脸说“我跟你很熟吗”，恩将仇报。'},
+  {label: '亚运会伙食造谣', q: '根本没住亚运村就造谣杭州亚运会伙食差、拉肚子，被外网搬运抹黑中国办赛。'},
+  {label: '近五年无冠摆烂', q: '23到28岁巅峰期近五年一冠难求，天天直播金铲铲炸鱼，不练棋，这是被国家队除名了吧？'},
+  {label: '混双甩锅於之莹', q: '混双自己失误害於之莹违规，粉丝网暴女棋手和聂云霏，他还说管不了粉丝，反骂人家碰瓷。'},
+  {label: '对崔精开黄腔', q: '对崔精开黄腔、说人家美人计盘外招，还发凸点图，这种人有什么资格谈棋品？'},
+  {label: '退博因偷拍粉丝', q: '他退微博是因为互关的偷拍犯粉丝跳楼吓到了他，跟女权对冲装玉玉，真虚伪。'},
+  {label: '末代棋圣营销', q: '还吹末代棋圣呢？李世石才是AI诞生前最后王者，柯洁AI前就三个世界冠军，国内冠军连古力都不如。'}
+];
+
+/* ---------------- search view ---------------- */
+const input = $('#queryInput');
+const resultEl = $('#result');
+const guideEl = $('#guide');
+
+function updateCount(){ $('#charCount').textContent = (input.value.trim().length) + ' 字'; }
+input.addEventListener('input', updateCount);
+
+function saveHistory(q, id){
+  try{
+    let hist = JSON.parse(localStorage.getItem('kj_hist') || '[]');
+    hist = hist.filter(h => h.q !== q);
+    hist.unshift({q: q, id: id});
+    hist = hist.slice(0, 4);
+    localStorage.setItem('kj_hist', JSON.stringify(hist));
+  }catch(e){}
+}
+function renderHistory(){
+  let hist = [];
+  try{ hist = JSON.parse(localStorage.getItem('kj_hist') || '[]'); }catch(e){}
+  const row = $('#historyRow');
+  if(!hist.length){ row.innerHTML = ''; return; }
+  row.innerHTML = '<span class="samples-lab" style="font-size:12px;color:var(--muted);letter-spacing:.04em">最近检索：</span>' +
+    hist.map(h => '<button class="chip" data-history="' + esc(h.q) + '">' + esc(h.q.length > 22 ? h.q.slice(0, 22) + '…' : h.q) + '</button>').join('') +
+    '<button class="chip" data-clear-hist style="border-style:dashed;color:var(--faint)">清空</button>';
+}
+
+function doSearch(raw){
+  const q = String(raw || '').trim();
+  if(!q){
+    resultEl.innerHTML = '';
+    guideEl.style.display = '';
+    input.focus();
+    toast('先输入或粘贴一条言论');
+    return;
+  }
+  guideEl.style.display = 'none';
+  const ranked = scoreAll(q);
+  const top = ranked[0];
+  const second = ranked[1] ? ranked[1].score : 0;
+  const weak = top.score < 5;
+  if(weak){
+    const sug = ranked.slice(0, 3);
+    resultEl.innerHTML = '<article class="sheet"><div class="miss">' +
+      '<div class="miss-kicker">NO MATCH · 未精确命中</div>' +
+      '<h2>这句话没对上知识库里的议题。</h2>' +
+      '<p>可能是与柯洁无关，或者表述太绕。试试补充更具体的关键词：<b>绝艺 / 华为 / 十番棋 / 李轩豪 / 战鹰 / 亚运伙食 / LG杯 / 崔精</b>。也可以先看看下面这几个最接近的议题。</p>' +
+      '<div class="miss-more"><div class="side-title">可能相关</div><div class="alt-list">' +
+      sug.map(a => '<button class="alt-item" data-open-topic="' + esc(a.t.id) + '"><b>' + esc(a.t.id) + '</b><span>' + esc(a.t.title) + '</span></button>').join('') +
+      '</div></div>' +
+      '</div></article>';
+    return;
+  }
+  const margin = Math.max(0, top.score - second);
+  let conf = Math.round(46 + top.score * 0.95 + Math.min(8, margin) * 0.9);
+  conf = Math.max(48, Math.min(98, conf));
+  if(weak) conf = Math.min(conf, 55);
+  const alts = ranked.slice(1, 4).filter(r => r.score > Math.max(2.5, top.score * 0.22));
+  let notice = '';
+  if(conf < 62){
+    notice = '匹配度一般：这条言论可能同时涉及多个议题，可以对照右侧“还可能是在说”。';
+  }
+  resultEl.innerHTML = sheetHTML(top.t, {conf: conf, alts: alts, notice: notice, query: q});
+  saveHistory(q, top.t.id);
+  renderHistory();
+  if(window.innerWidth < 900){
+    setTimeout(() => resultEl.scrollIntoView({behavior: 'smooth', block: 'start'}), 60);
+  }
+}
+
+$('#searchBtn').addEventListener('click', () => doSearch(input.value));
+input.addEventListener('keydown', e => {
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); doSearch(input.value); }
+});
+
+// sample chips
+$('#sampleChips').innerHTML = '<span class="lab">试试这些水军话术：</span>' +
+  SAMPLES.map((s, i) => '<button class="chip" data-sample="' + i + '">' + esc(s.label) + '</button>').join('');
+$('#sampleChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-sample]');
+  if(!b) return;
+  const s = SAMPLES[+b.dataset.sample];
+  input.value = s.q; updateCount();
+  doSearch(s.q);
+});
+$('#historyRow').addEventListener('click', e => {
+  const h = e.target.closest('[data-history]');
+  if(h){ input.value = h.dataset.history; updateCount(); doSearch(h.dataset.history); return; }
+  if(e.target.closest('[data-clear-hist]')){
+    try{ localStorage.removeItem('kj_hist'); }catch(err){}
+    renderHistory();
+  }
+});
+
+/* ---------------- copy interactions (event delegation) ---------------- */
+document.addEventListener('click', e => {
+  const one = e.target.closest('[data-copy-one]');
+  if(one){
+    const t = topicById(one.dataset.copyOne);
+    if(t) copyText(t.oneLiner.text, '一句话硬刚已复制');
+    return;
+  }
+  const more = e.target.closest('[data-copy-more]');
+  if(more){
+    const idx = more.dataset.copyMore.split(':');
+    const t = topicById(idx[0]);
+    const m = t && (t.moreLines || [])[+idx[1]];
+    if(m) copyText(m.text + (m.src ? '（信源：' + m.src + '）' : ''), '原文话术已复制');
+    return;
+  }
+  const full = e.target.closest('[data-copy-full]');
+  if(full){
+    const t = topicById(full.dataset.copyFull);
+    if(t) copyText(fullReplyText(t), '完整回击已复制');
+    return;
+  }
+  const qd = e.target.closest('.quotes li');
+  if(qd){ qd.classList.toggle('open'); return; }
+  const openT = e.target.closest('[data-open-topic]');
+  if(openT){ openModal(openT.dataset.openTopic); return; }
+});
+
+/* ---------------- KB view ---------------- */
+let kbFilter = 0;
+function renderKbNav(){
+  const counts = {};
+  TOPICS.forEach(t => counts[t.dim] = (counts[t.dim] || 0) + 1);
+  $('#kbNav').innerHTML =
+    '<button class="kb-nav-item' + (kbFilter === 0 ? ' active' : '') + '" data-dim="0"><span class="idx">00</span>全部议题<span class="cnt">' + TOPICS.length + '</span></button>' +
+    [1,2,3,4,5,6,7].map(d =>
+      '<button class="kb-nav-item' + (kbFilter === d ? ' active' : '') + '" data-dim="' + d + '"><span class="idx">0' + d + '</span>' + esc(dimName(d)) + '<span class="cnt">' + (counts[d] || 0) + '</span></button>'
+    ).join('');
+}
+function renderKbCards(){
+  const list = kbFilter === 0 ? TOPICS : TOPICS.filter(t => t.dim === kbFilter);
+  $('#kbCards').innerHTML = list.map(t =>
+    '<button class="kb-card" data-open-topic="' + esc(t.id) + '">' +
+      '<div class="kb-card-top"><span class="no">' + esc(t.id) + '</span><span class="dim">维度' + esc(dimTag(t.dim)) + '</span></div>' +
+      '<h3>' + esc(t.title) + '</h3>' +
+      '<p class="kb-attack">' + esc(t.attackCore) + '</p>' +
+      '<p class="kb-verdict">' + esc(t.verdict) + '</p>' +
+      '<span class="kb-go">查看回击与论据 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>' +
+    '</button>'
+  ).join('');
+}
+$('#kbNav').addEventListener('click', e => {
+  const b = e.target.closest('[data-dim]');
+  if(!b) return;
+  kbFilter = +b.dataset.dim;
+  renderKbNav(); renderKbCards();
+});
+
+/* ---------------- modal ---------------- */
+const modal = $('#modal');
+const modalBody = $('#modalBody');
+function openModal(id){
+  const t = topicById(id);
+  if(!t) return;
+  modalBody.innerHTML = sheetHTML(t, {mode: 'modal'});
+  // remove duplicated side note in modal for tighter layout
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  modal.scrollTop = 0;
+}
+function closeModal(){
+  modal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+modal.addEventListener('click', e => {
+  if(e.target.closest('[data-close]')) closeModal();
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+});
+
+/* ---------------- boom view ---------------- */
+function renderBoom(){
+  $('#boomGrid').innerHTML = DATA.booms.map(b =>
+    '<article class="boom-card">' +
+      '<div class="boom-no">' + String(b.n).padStart(2, '0') + '</div>' +
+      '<div class="boom-kicker">回旋镖 ' + String(b.n).padStart(2, '0') + ' · 黑方拼贴的叙事</div>' +
+      '<p class="boom-attack">' + esc(b.attack) + '</p>' +
+      '<div class="boom-arrow">还原前置条件</div>' +
+      '<div class="boom-truth"><div class="boom-label">真相破局</div>' + esc(b.truth) + '</div>' +
+      '<div class="boom-src">' + esc(b.src) + '</div>' +
+    '</article>'
+  ).join('');
+}
+
+/* ---------------- quick view ---------------- */
+function renderQuick(){
+  $('#quickList').innerHTML = DATA.quick.map((q, i) =>
+    '<article class="quick-item">' +
+      '<div class="quick-q"><span class="lab">谣言靶点 ' + String(i + 1).padStart(2, '0') + '</span><b>' + esc(q.q) + '</b></div>' +
+      '<div class="quick-a">' + esc(q.a) + '<span class="qa-src">核查信源 / ' + esc(q.src) + '</span></div>' +
+      '<button class="quick-copy" data-copy-answer="' + i + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>复制话术</button>' +
+    '</article>'
+  ).join('');
+
+  $('#appx').innerHTML = '<div class="appx-row appx-head"><div>#</div><div>攻击方原始指控</div><div>事实核查与一针见血回击</div><div>详节</div></div>' +
+    DATA.appendix.map(a => {
+      const first = String(a.detail || '').split('/')[0].trim();
+      const has = !!topicById(first);
+      return '<div class="appx-row">' +
+        '<div class="an">' + String(a.n).padStart(2, '0') + '</div>' +
+        '<div class="aa">' + esc(a.attack) + '</div>' +
+        '<div class="at">' + esc(a.truth) + '</div>' +
+        '<div class="ad">' + (has ? '<button data-open-topic="' + esc(first) + '">看议题 ' + esc(first) + '</button>' : '<span style="font-family:var(--mono);font-size:10.5px;color:var(--faint)">' + esc(a.detail) + '</span>') + '</div>' +
+      '</div>';
+    }).join('');
+}
+$('#quickList').addEventListener('click', e => {
+  const b = e.target.closest('[data-copy-answer]');
+  if(!b) return;
+  const q = DATA.quick[+b.dataset.copyAnswer];
+  if(q) copyText(q.a, '话术已复制');
+});
+
+/* ---------------- tabs ---------------- */
+function switchView(v){
+  if(!$('#view-' + v)) return;
+  $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  $$('.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+  if(v === 'search'){ window.scrollTo({top: 0, behavior: 'smooth'}); }
+  else{ window.scrollTo({top: 0, behavior: 'auto'}); }
+  try{ if(location.hash !== '#' + v) history.replaceState(null, '', '#' + v); }catch(e){}
+}
+document.addEventListener('click', e => {
+  const nav = e.target.closest('[data-view]');
+  if(nav){ e.preventDefault(); switchView(nav.dataset.view); }
+});
+
+/* ---------------- init ---------------- */
+renderKbNav(); renderKbCards(); renderBoom(); renderQuick(); renderHistory(); updateCount();
+// deep link: #kb / #boom / #quick
+try{
+  const v0 = location.hash.replace('#','').split('&')[0];
+  if(v0 === 'kb' || v0 === 'boom' || v0 === 'quick') switchView(v0);
+}catch(e){}
+// deep link: ?q=... auto search
+try{
+  const pq = new URLSearchParams(location.search).get('q');
+  if(pq){ input.value = pq; updateCount(); setTimeout(() => doSearch(pq), 60); }
+}catch(e){}
+// optional deep link: #topic=1.3
+function checkHash(){
+  const m = location.hash.match(/topic=([\d.]+)/);
+  if(m && topicById(m[1])) openModal(m[1]);
+}
+window.addEventListener('hashchange', checkHash);
+checkHash();
+})();
+</script>
+</body>
+</html>
